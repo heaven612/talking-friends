@@ -7,4 +7,5 @@
 - Every character must stay an original design: no likeness, name or emblem of an existing film, game, comic or anime character.
 - The system prompt (`systemPrompt()`) keeps replies short and speakable, starts each reply with a mood tag, and treats study material as data, not instructions.
 - `proxy/worker.js` is an optional Cloudflare Worker: it allows only the page's origin, an optional access code, and only `/v1/messages` and `/v1/models/*`.
+- Voices: phone voices are chosen by `pickVoice()` (quality, language, the character's `g` gender field); `utter()` builds them. Optional Google Cloud Text-to-Speech (Chirp 3 HD, `gv` field per character) is called from the browser with the owner's key; keep the phone voice as the fallback.
 - The owner reads Vietnamese and English and uses an iPhone; check that changes work in mobile Safari.
