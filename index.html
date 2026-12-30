@@ -134,7 +134,8 @@ body.nomic #mic{display:none}
   <p id="count" style="margin-top:6px"></p>
   <h3 id="voiceTitle">Voice</h3>
   <label for="engine">Voice type</label>
-  <select id="engine"><option value="browser">Free voice built into your phone</option><option value="google">Google natural voice (needs a Google Cloud key)</option></select>
+  <select id="engine"><option value="browser">Free voice built into your phone</option><option value="kokoro">Kokoro natural English voice (free, runs on your phone)</option><option value="google">Google natural voice (needs a Google Cloud key)</option></select>
+  <p class="note" id="kBox">Kokoro speaks English only; Vietnamese replies use the phone voice. The first time, it downloads about 115 MB (once, then it is saved in the browser), and each sentence takes a moment to prepare. Best on a recent phone and Wi-Fi.</p>
   <div id="gBox"><label for="gkey">Google Cloud API key</label>
   <input id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza...">
   <p class="note">The first 1 million characters each month are free (a few thousand replies), then about 30 US dollars per million. Setup steps are in the README.</p></div>
@@ -209,21 +210,21 @@ const star=(x,y,r)=>`<path d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} 
 const burst=(cx,cy,r1,r2,n)=>{let p=[];for(let i=0;i<n*2;i++){const a=Math.PI*i/n,r=i%2?r2:r1;p.push((cx+Math.cos(a)*r).toFixed(1)+' '+(cy+Math.sin(a)*r).toFixed(1))}return 'M'+p.join('L')+'Z'};
 const eyeBase={dx:38,y:150,rx:22,ry:26,ir:13,iris:'#3a2a20',pr:6,sclera:'#fff',stroke:INK,hl:2,lash:false,slit:false};
 const C=[
-{id:'tuki',name:'Tuki',c:'#ffcf4d',voice:'airy',rate:1.03,pitch:1.1,g:'m',gv:'Puck',
+{id:'tuki',name:'Tuki',c:'#ffcf4d',voice:'airy',rate:1.03,pitch:1.1,g:'m',gv:'Puck',kv:'am_puck',
  persona:'You are a round, cheerful teal creature with a little leaf sprout on your head. You love plants, snacks, silly facts and cheering people up. You are playful but sharp.',
  hello:"Hi! I'm Tuki. Tap the mic or type, and let's chat!",
  back:`<ellipse cx="112" cy="266" rx="24" ry="12" fill="#1f8a80" stroke="${INK}" stroke-width="4"/><ellipse cx="188" cy="266" rx="24" ry="12" fill="#1f8a80" stroke="${INK}" stroke-width="4"/>
  <g class="wig"><path d="M150 66C148 52 152 42 150 30" stroke="#2f7d32" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M150 34C136 20 118 24 112 34C124 44 140 44 150 34Z" fill="#7ed957" stroke="${INK}" stroke-width="3"/><path d="M150 30C162 14 184 16 190 26C178 36 160 38 150 30Z" fill="#7ed957" stroke="${INK}" stroke-width="3"/></g>`,
  head:`<path d="M150 62C222 62 262 112 262 172C262 230 214 264 150 264C86 264 38 230 38 172C38 112 78 62 150 62Z" fill="#36c2b4" stroke="${INK}" stroke-width="4"/><ellipse cx="98" cy="104" rx="24" ry="13" fill="#fff" opacity=".3" transform="rotate(-25 98 104)"/>`,
  wig:[150,66],eye:{},brow:{c:INK,w:15,gap:12,arch:5,sw:5},mouth:{y:202,w:22},cheek:{c:'#ff8fa3',dx:70,y:192}},
-{id:'bo',name:'Bo',c:'#9ad1ff',voice:'rounded',rate:1.05,pitch:1.2,g:'kid',gv:'Leda',
+{id:'bo',name:'Bo',c:'#9ad1ff',voice:'rounded',rate:1.05,pitch:1.2,g:'kid',gv:'Leda',kv:'af_nicole',
  persona:'You are a bubbly five-year-old kid. You get amazed easily, use simple words, and love dinosaurs, bubbles and asking "but why?". Even so, everything you say is correct, and you explain things the way a clever kid would to a friend.',
  hello:"Hiya! I'm Bo! Wanna talk about dinosaurs? Or anything!",
  back:`<circle cx="46" cy="172" r="20" fill="#ffd2ad" stroke="${INK}" stroke-width="4"/><circle cx="254" cy="172" r="20" fill="#ffd2ad" stroke="${INK}" stroke-width="4"/>`,
  head:`<circle cx="150" cy="165" r="106" fill="#ffd9b8" stroke="${INK}" stroke-width="4"/>`,
  front:`<g class="wig"><path d="M138 62C128 40 156 26 168 40C178 54 160 66 152 56" stroke="#7a4a24" stroke-width="7" fill="none" stroke-linecap="round"/></g><path d="M118 66C122 56 130 54 134 62M168 64C172 56 182 56 184 66" stroke="#7a4a24" stroke-width="5" fill="none" stroke-linecap="round"/>`,
  wig:[150,62],eye:{rx:25,ry:29,ir:15,iris:'#5a3a22',pr:7,y:155},brow:{c:'#7a4a24',w:14,gap:12,arch:5,sw:5},mouth:{y:214,w:20},cheek:{c:'#ff8f8f',dx:72,y:200}},
-{id:'kai',name:'Kai',c:'#ffb070',voice:'buttery',rate:1.03,pitch:1.05,g:'m',gv:'Fenrir',
+{id:'kai',name:'Kai',c:'#ffb070',voice:'buttery',rate:1.03,pitch:1.05,g:'m',gv:'Fenrir',kv:'am_michael',
  persona:'You are Kai, a curious, sporty eleven-year-old boy. You love skateboarding, video games, football and wild space facts. You are friendly, a little goofy, and really good at explaining things simply.',
  hello:"Hey, I'm Kai! What's up? Ask me anything.",
  back:`<circle cx="58" cy="168" r="17" fill="#e3ad84" stroke="${INK}" stroke-width="4"/><circle cx="242" cy="168" r="17" fill="#e3ad84" stroke="${INK}" stroke-width="4"/>`,
@@ -231,14 +232,14 @@ const C=[
  mid:`<g fill="#b5764a"><circle cx="96" cy="186" r="2.6"/><circle cx="104" cy="194" r="2.6"/><circle cx="90" cy="196" r="2.6"/><circle cx="204" cy="186" r="2.6"/><circle cx="196" cy="194" r="2.6"/><circle cx="210" cy="196" r="2.6"/></g>`,
  front:`<path d="M56 142C50 72 100 42 150 44C205 42 252 72 244 142C232 114 214 102 196 106L206 86L178 100L178 76L152 98L140 74L126 102L98 82L104 108C84 108 66 120 56 142Z" fill="#3b2416" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`,
  eye:{rx:19,ry:23,ir:12,iris:'#3b2a1a',pr:6},brow:{c:'#3b2416',w:16,gap:9,arch:4,sw:6},mouth:{y:212,w:22}},
-{id:'mia',name:'Mia',c:'#d8b4fe',voice:'glassy',rate:1.0,pitch:1.08,g:'f',gv:'Aoede',
+{id:'mia',name:'Mia',c:'#d8b4fe',voice:'glassy',rate:1.0,pitch:1.08,g:'f',gv:'Aoede',kv:'af_heart',
  persona:'You are Mia, a warm, clever eleven-year-old girl. You love drawing, books, animals and puzzles. You are encouraging, patient and great at making hard ideas feel easy.',
  hello:"Hi, I'm Mia! What would you like to talk about today?",
  back:`<path d="M40 170C30 80 90 40 150 40C210 40 270 80 260 170L268 272C232 284 204 272 192 252L108 252C96 272 68 284 32 272Z" fill="#7a3e1d" stroke="${INK}" stroke-width="4"/>`,
  head:`<ellipse cx="150" cy="164" rx="88" ry="98" fill="#f6caa8" stroke="${INK}" stroke-width="4"/>`,
  front:`<path d="M62 142C60 80 100 52 150 52C200 52 240 80 238 142C220 118 196 104 172 100C160 114 140 120 116 118C96 118 76 126 62 142Z" fill="#7a3e1d" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M210 80l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z" fill="#ffd23f" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
  eye:{rx:20,ry:25,ir:13,iris:'#3f7d5a',pr:6,lash:true,y:156},brow:{c:'#5a2c12',w:14,gap:9,arch:5,sw:4},mouth:{y:212,w:19,fill:'#8a2a3a'},cheek:{c:'#ff9aa8',dx:62,y:196}},
-{id:'blaze',name:'Blaze',c:'#ef5350',voice:'buttery',rate:.98,pitch:.92,g:'m',gv:'Orus',
+{id:'blaze',name:'Blaze',c:'#ef5350',voice:'buttery',rate:.98,pitch:.92,g:'m',gv:'Orus',kv:'am_fenrir',
  persona:'You are Blaze, an original comic-book superhero with a teal mask and a flame emblem. You are brave, upbeat and a little dramatic, and you treat learning like an epic mission. Your powers are courage and kindness. You are not any existing comic or movie hero, and you never claim to be one.',
  hello:"Never fear, Blaze is here! What's our mission today?",
  bgArt:`<path d="${burst(150,160,150,112,14)}" fill="#ffd23f" opacity=".9"/>`,
@@ -246,7 +247,7 @@ const C=[
  mid:`<path d="M58 142C70 118 120 118 150 132C180 118 230 118 242 142C246 168 222 182 196 178C176 174 162 162 150 160C138 162 124 174 104 178C78 182 54 168 58 142Z" fill="#14b8a6" stroke="${INK}" stroke-width="4"/>`,
  front:`<path d="M64 118C60 60 110 34 160 38C210 42 240 72 236 118C220 92 196 84 176 86C188 72 172 62 150 72C130 64 100 80 64 118Z" fill="#1f2a44" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M150 84C140 96 142 104 150 110C158 104 160 96 150 84Z" fill="#ff8a1f" stroke="${INK}" stroke-width="3"/>`,
  eye:{rx:19,ry:17,ir:10,iris:'#1f2a44',pr:5,y:150},brow:{c:'#1f2a44',w:20,gap:8,arch:2,sw:7},mouth:{y:220,w:26}},
-{id:'yumi',name:'Yumi',c:'#ffc6e0',voice:'airy',rate:1.05,pitch:1.15,g:'f',gv:'Zephyr',
+{id:'yumi',name:'Yumi',c:'#ffc6e0',voice:'airy',rate:1.05,pitch:1.15,g:'f',gv:'Zephyr',kv:'af_bella',
  persona:'You are Yumi, an original anime-style high-school girl with pink hair. You are sparkly, energetic and kind. You love bento lunches, summer festivals, drawing manga and making friends. You sometimes say a cheerful "yatta!" when someone gets something right.',
  hello:"Yay, hello! I'm Yumi! Let's have fun talking, okay?",
  bgArt:star(52,70,14)+star(254,92,10)+star(240,238,13)+star(46,226,9),
@@ -254,13 +255,13 @@ const C=[
  head:`<path d="M74 122C74 76 108 54 150 54C192 54 226 76 226 122C226 182 196 236 150 252C104 236 74 182 74 122Z" fill="#ffe6d8" stroke="${INK}" stroke-width="4"/>`,
  front:`<path d="M64 150C56 80 100 40 150 40C200 40 244 80 236 150L222 114L210 146L196 102L178 130L166 94L150 126L134 94L122 130L104 102L90 146L78 114Z" fill="#f472b6" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><g class="wig"><path d="M150 44C144 18 176 10 172 32" stroke="#f472b6" stroke-width="8" fill="none" stroke-linecap="round"/></g>`,
  wig:[150,44],eye:{dx:40,y:162,rx:24,ry:32,ir:20,iris:'#7c3aed',pr:8,hl:3,lash:true},brow:{c:'#be3f86',w:13,gap:10,arch:3,sw:3},mouth:{y:220,w:12},cheek:{c:'#ff8fb4',dx:56,y:204}},
-{id:'beep',name:'Beep',c:'#b8c0ff',voice:'glassy',rate:1.0,pitch:.95,g:'m',gv:'Charon',
+{id:'beep',name:'Beep',c:'#b8c0ff',voice:'glassy',rate:1.0,pitch:.95,g:'m',gv:'Charon',kv:'bm_george',
  persona:'You are Beep, a friendly little robot who is endlessly curious about humans. You explain things very clearly and precisely, and now and then add a small beep-boop joke.',
  hello:"Beep boop! Hello, human friend. I am Beep. How can I help?",
  back:`<g class="wig"><line x1="150" y1="62" x2="150" y2="28" stroke="${INK}" stroke-width="5"/><circle cx="150" cy="24" r="10" fill="#ff5d5d" stroke="${INK}" stroke-width="4"/></g><rect x="38" y="138" width="24" height="50" rx="8" fill="#9aa7b8" stroke="${INK}" stroke-width="4"/><rect x="238" y="138" width="24" height="50" rx="8" fill="#9aa7b8" stroke="${INK}" stroke-width="4"/>`,
  head:`<rect x="58" y="60" width="184" height="200" rx="48" fill="#d3dbe6" stroke="${INK}" stroke-width="4"/><rect x="78" y="98" width="144" height="140" rx="32" fill="#1e2a3a" stroke="${INK}" stroke-width="4"/>`,
  wig:[150,62],eye:{dx:34,y:152,rx:16,ry:20,ir:0,pr:0,sclera:'#5ef1ff',stroke:'none',hl:1},mouth:{y:204,w:22,fill:'#5ef1ff',stroke:'none',tongue:false},cheek:{c:'#ff7aa8',dx:54,y:186,r:7}},
-{id:'miso',name:'Miso',c:'#c4f1e8',voice:'rounded',rate:.96,pitch:1.0,g:'f',gv:'Sulafat',
+{id:'miso',name:'Miso',c:'#c4f1e8',voice:'rounded',rate:.96,pitch:1.0,g:'f',gv:'Sulafat',kv:'bf_emma',
  persona:'You are Miso, a cozy, slightly sassy orange cat. You love naps, sunny windows and fish snacks, and you sometimes add a little "purr" or a cat pun. Under the fluff you are wise and very smart.',
  hello:"Mrrow. I'm Miso. I just woke from a nap, so let's chat.",
  back:`<path d="M68 128L76 38L134 84Z" fill="#f29e4c" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M84 104L88 62L114 84Z" fill="#ffb3c1"/><path d="M232 128L224 38L166 84Z" fill="#f29e4c" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M216 104L212 62L186 84Z" fill="#ffb3c1"/>`,
@@ -513,7 +514,7 @@ function liveSpeaker(ctl){
 }
 /* optional Google natural voice (Cloud Text-to-Speech, Chirp 3 HD) */
 const CHIRP=[['Achernar','f'],['Aoede','f'],['Autonoe','f'],['Callirrhoe','f'],['Despina','f'],['Erinome','f'],['Gacrux','f'],['Kore','f'],['Laomedeia','f'],['Leda','f'],['Pulcherrima','f'],['Sulafat','f'],['Vindemiatrix','f'],['Zephyr','f'],['Achird','m'],['Algenib','m'],['Algieba','m'],['Alnilam','m'],['Charon','m'],['Enceladus','m'],['Fenrir','m'],['Iapetus','m'],['Orus','m'],['Puck','m'],['Rasalgethi','m'],['Sadachbia','m'],['Sadaltager','m'],['Schedar','m'],['Umbriel','m'],['Zubenelgenubi','m']];
-const GV={engine:'browser',key:'',on(){return this.engine==='google'&&!!this.key}};
+const GV={engine:'browser',key:'',on(){return (this.engine==='google'&&!!this.key)||this.engine==='kokoro'}};
 let actx=null,analyser=null,ampBuf=null,gGen=0,gChain=Promise.resolve(),gSrc=null,gWarned=false;
 function audioInit(){
  if(actx)return actx;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
@@ -522,7 +523,46 @@ function audioInit(){
  return actx;
 }
 function gVoice(text,c){const lc=speechLang(text)==='vi'?'vi-VN':'en-US',v=CHIRP.some(x=>x[0]===VOICES.google[c.id])?VOICES.google[c.id]:c.gv;return{languageCode:lc,name:lc+'-Chirp3-HD-'+v}}
+const KOKORO_URL='https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js';
+const KOKORO=[['af_heart','female, warm'],['af_bella','female, bright'],['af_nicole','female, soft'],['af_sarah','female'],['af_kore','female'],['af_aoede','female'],['bf_emma','female, British'],['bf_isabella','female, British'],['am_puck','male, playful'],['am_michael','male'],['am_fenrir','male, strong'],['bm_george','male, British'],['bm_fable','male, British']];
+let kWorker=null,kReady=null,kSeq=0;const kWait=new Map(),kFiles={};
+function kProgress(m){
+ if(m.file&&m.total)kFiles[m.file]=[m.loaded||0,m.total];
+ let a=0,b=0;for(const [x,y] of Object.values(kFiles)){a+=x;b+=y}
+ if(b>1e6)$('hint').textContent=`Loading Kokoro voice: ${Math.round(a/1e6)} of ${Math.round(b/1e6)} MB (only the first time)`;
+}
+function kokoroInit(){
+ if(kReady)return kReady;
+ const code=`import {KokoroTTS} from '${KOKORO_URL}';
+let tts=null,q=Promise.resolve();
+async function handle(d){
+ try{
+  if(!tts)tts=await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'wasm',progress_callback:p=>{if(p&&p.status==='progress')self.postMessage({type:'progress',file:p.file,loaded:p.loaded,total:p.total})}});
+  if(d.type==='load'){self.postMessage({id:d.id,ok:true});return}
+  const a=await tts.generate(d.text,{voice:d.voice,speed:d.speed});
+  const pcm=new Float32Array(a.audio);
+  self.postMessage({id:d.id,ok:true,audio:pcm,rate:a.sampling_rate},[pcm.buffer]);
+ }catch(err){self.postMessage({id:d.id,ok:false,error:String(err&&err.message||err)})}
+}
+self.onmessage=e=>{q=q.then(()=>handle(e.data))};`;
+ try{kWorker=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})),{type:'module'})}
+ catch(e){kReady=Promise.reject(e);kReady.catch(()=>{});return kReady}
+ kWorker.onmessage=e=>{const m=e.data;if(m.type==='progress'){kProgress(m);return}const w=kWait.get(m.id);if(w){kWait.delete(m.id);m.ok?w.ok(m):w.no(new Error(m.error))}};
+ kWorker.onerror=e=>{for(const w of kWait.values())w.no(new Error('kokoro worker'));kWait.clear();kWorker=null;kReady=null};
+ kReady=kCall({type:'load'}).then(r=>{if(/Kokoro/.test($('hint').textContent))$('hint').textContent='';return r});
+ kReady.catch(()=>{kReady=null;try{kWorker&&kWorker.terminate()}catch{}kWorker=null});
+ return kReady;
+}
+function kCall(msg){return new Promise((ok,no)=>{const id=++kSeq;kWait.set(id,{ok,no});kWorker.postMessage({...msg,id})})}
+async function kokoroBuf(text,c){
+ await kokoroInit();
+ const v=KOKORO.some(x=>x[0]===VOICES.kokoro[c.id])?VOICES.kokoro[c.id]:c.kv;
+ const m=await kCall({type:'gen',text,voice:v,speed:c.rate});
+ const ctx=audioInit();if(!ctx)throw new Error('no audio');
+ const buf=ctx.createBuffer(1,m.audio.length,m.rate);buf.copyToChannel(m.audio,0);return buf;
+}
 async function gFetch(text,c){
+ if(GV.engine==='kokoro'){if(speechLang(text)==='vi')throw Object.assign(new Error('vi'),{skip:true});return await kokoroBuf(text,c)}
  const r=await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key='+encodeURIComponent(GV.key),{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({input:{text},voice:gVoice(text,c),audioConfig:{audioEncoding:'MP3',speakingRate:c.rate}})});
  if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch{}throw Object.assign(new Error(m||'HTTP '+r.status),{status:r.status})}
@@ -540,6 +580,8 @@ function gPlay(buf,gen){
  });
 }
 function gFail(e){
+ if(e&&e.skip)return;
+ if(GV.engine==='kokoro'){if(!gWarned){gWarned=true;setTimeout(()=>{gWarned=false},30000);$('hint').textContent="Kokoro voice couldn't run here, so I'm using the phone voice."}return}
  if(gWarned)return;gWarned=true;setTimeout(()=>{gWarned=false},30000);
  $('hint').textContent=(e&&(e.status===401||e.status===403))?"Google voice didn't accept the key, so I'm using the phone voice. Check the key in settings.":"Google voice didn't answer, so I'm using the phone voice for now.";
 }
@@ -627,8 +669,8 @@ function pickVoice(text,c=ch){
  for(const v of voiceCache){const sc=scoreVoice(v,lang,c);if(sc>bs){bs=sc;best=v}}
  return best;
 }
-const VOICES={browser:{},claude:{},google:{}};
-try{const v=JSON.parse(localStorage.getItem('ctf-voices'));if(v)for(const k of ['browser','claude','google'])Object.assign(VOICES[k],v[k]||{})}catch{}
+const VOICES={browser:{},claude:{},google:{},kokoro:{}};
+try{const v=JSON.parse(localStorage.getItem('ctf-voices'));if(v)for(const k of ['browser','claude','google','kokoro'])Object.assign(VOICES[k],v[k]||{})}catch{}
 function saveVoices(){try{localStorage.setItem('ctf-voices',JSON.stringify(VOICES))}catch{}}
 function utter(t,c=ch){
  const u=new SpeechSynthesisUtterance(t);
@@ -1006,7 +1048,7 @@ function loadApi(){
  API.model=['claude-opus-5-6','claude-sonnet-5-6','claude-haiku-5-5'].includes(p.model)?p.model:'claude-opus-5-6';
  API.effort=['low','medium','high'].includes(p.effort)?p.effort:'medium';
  API.proxy=typeof p.proxy==='string'?p.proxy:'';API.remember=!!p.remember;API.lang=['vi-VN','en-US'].includes(p.lang)?p.lang:'';LANG=API.lang;
- GV.engine=p.engine==='google'?'google':'browser';
+ GV.engine=['google','kokoro'].includes(p.engine)?p.engine:'browser';
  API.provider=PROVIDERS[p.provider]?p.provider:'anthropic';API.base=p.base&&typeof p.base==='object'?p.base:{};API.omodel=p.omodel&&typeof p.omodel==='object'?p.omodel:{};
  let g='';API.keys={};try{const st=API.remember?localStorage:sessionStorage;for(const id of Object.keys(PROVIDERS)){const v=st.getItem(id==='anthropic'?'ctf-key':'ctf-key-'+id);if(v)API.keys[id]=v}g=st.getItem('ctf-gkey')||''}catch{}
  API.key=API.keys[API.provider]||'';GV.key=g;
@@ -1014,7 +1056,7 @@ function loadApi(){
 function saveApi(){
  API.key=$('apiKey').value.trim();API.keys[API.provider]=API.key;API.remember=$('remember').checked;
  const bv=$('base').value.trim();if(API.provider==='custom')API.base.custom=/^https:\/\//i.test(bv)?bv:'';API.omodel[API.provider]=$('omodel').value.trim();API.model=$('model').value;API.effort=$('effort').value;
- API.lang=$('lang').value;LANG=API.lang;GV.engine=$('engine').value==='google'?'google':'browser';GV.key=$('gkey').value.trim();
+ API.lang=$('lang').value;LANG=API.lang;GV.engine=['google','kokoro'].includes($('engine').value)?$('engine').value:'browser';GV.key=$('gkey').value.trim();
  const px=$('proxy').value.trim();API.proxy=/^https:\/\//i.test(px)?px:'';
  store.set('ctf-api',{model:API.model,effort:API.effort,proxy:API.proxy,remember:API.remember,lang:API.lang,engine:GV.engine,provider:API.provider,base:API.base,omodel:API.omodel});
  try{for(const st of [localStorage,sessionStorage]){st.removeItem('ctf-key');st.removeItem('ctf-gkey');for(const id of Object.keys(PROVIDERS))if(id!=='anthropic')st.removeItem('ctf-key-'+id)}const st=API.remember?localStorage:sessionStorage;for(const [id,v] of Object.entries(API.keys))if(v)st.setItem(id==='anthropic'?'ctf-key':'ctf-key-'+id,v);if(GV.key)st.setItem('ctf-gkey',GV.key)}catch{}
@@ -1029,12 +1071,16 @@ function showProvider(){
  $('omodel').value=API.omodel[API.provider]||'';$('omodels').innerHTML='';
 }
 function fillApi(){showProvider();$('apiKey').value=API.key;$('remember').checked=API.remember;$('model').value=API.model;$('effort').value=API.effort;$('proxy').value=API.proxy;$('lang').value=API.lang;$('engine').value=GV.engine;$('gkey').value=GV.key}
-function voiceSample(){return VI.test(($('say').textContent||''))||LANG.startsWith('vi')?`Xin chào, mình là ${ch.name}. Rất vui được nói chuyện với bạn!`:`Hi, I'm ${ch.name}. It's so nice to talk with you!`}
+function voiceSample(){if(GV.engine==='kokoro')return `Hi, I'm ${ch.name}. It's so nice to talk with you!`;return VI.test(($('say').textContent||''))||LANG.startsWith('vi')?`Xin chào, mình là ${ch.name}. Rất vui được nói chuyện với bạn!`:`Hi, I'm ${ch.name}. It's so nice to talk with you!`}
 function fillVoices(){
  const sel=$('voicePick');$('voiceLbl').textContent='Voice for '+ch.name;
  const lang=speechLang(voiceSample());
- $('gBox').style.display=$('engine').value==='google'?'':'none';
- if(GV.engine==='google'){
+ $('gBox').style.display=$('engine').value==='google'?'':'none';$('kBox').style.display=$('engine').value==='kokoro'?'':'none';
+ if(GV.engine==='kokoro'){
+  sel.innerHTML='<option value="">Best match ('+ch.kv+')</option>'+KOKORO.map(([n,d])=>`<option value="${n}">${n} (${d})</option>`).join('');
+  sel.value=VOICES.kokoro[ch.id]||'';
+  $('voiceNote').textContent='Tap Test voice to hear it. The first test downloads the voice.';
+ }else if(GV.engine==='google'){
   sel.innerHTML='<option value="">Best match ('+ch.gv+')</option>'+CHIRP.map(([n,g])=>`<option value="${n}">${n} (${g==='f'?'female':'male'})</option>`).join('');
   sel.value=VOICES.google[ch.id]||'';
   $('voiceNote').textContent=GV.key?'Google natural voices speak Vietnamese and English.':'Add your Google Cloud key above to hear these voices.';
@@ -1080,7 +1126,7 @@ $('form').addEventListener('submit',e=>{e.preventDefault();unlock();if(listenVia
 $('stage').onclick=()=>{unlock();if(mode==='talking'){stopTalking();return}if(mode==='idle'){A.bounce=1;setMood('excited');setTimeout(()=>{if(mode==='idle')setMood('happy')},900)}};
 $('muteBtn').onclick=()=>{S.muted=!S.muted;$('muteBtn').setAttribute('aria-pressed',S.muted);$('muteBtn').setAttribute('aria-label',S.muted?'Unmute voice':'Mute voice');$('wave').style.display=S.muted?'none':'';if(S.muted)stopTalking();save()};
 $('studyBtn').onclick=openSheet;
-$('voicePick').addEventListener('change',()=>{const v=$('voicePick').value;if(GV.engine==='google')VOICES.google[ch.id]=v;else if(tts)VOICES.claude[ch.id]=v;else VOICES.browser[ch.id]=v;saveVoices()});
+$('voicePick').addEventListener('change',()=>{const v=$('voicePick').value;if(GV.engine==='kokoro')VOICES.kokoro[ch.id]=v;else if(GV.engine==='google')VOICES.google[ch.id]=v;else if(tts)VOICES.claude[ch.id]=v;else VOICES.browser[ch.id]=v;saveVoices()});
 $('voiceTest').onclick=testVoice;$('closeSheet').onclick=()=>{saveApi();closeSheet()};
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('open'))closeSheet()});
@@ -1098,7 +1144,7 @@ $('file').addEventListener('change',async e=>{
  }catch{$('fileNote').textContent="I couldn't read that file. Try a .txt or .pdf, or paste the text in."}
 });
 for(const id of ['apiKey','remember','model','effort','proxy','lang','gkey'])$(id).addEventListener('change',saveApi);
-$('engine').addEventListener('change',()=>{saveApi();fillVoices()});
+$('engine').addEventListener('change',()=>{saveApi();fillVoices();if(GV.engine==='kokoro'){unlock();kokoroInit().catch(()=>{$('hint').textContent="Kokoro voice couldn't load here, so I'll use the phone voice."})}});
 for(const id of ['base','omodel'])$(id).addEventListener('change',saveApi);
 $('provider').addEventListener('change',()=>{saveApi();API.provider=$('provider').value;API.key=API.keys[API.provider]||'';showProvider();saveApi()});
 $('loadModels').onclick=async()=>{

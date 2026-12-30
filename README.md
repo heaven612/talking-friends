@@ -46,12 +46,18 @@ For every provider except Anthropic, tap **Load models** after pasting the key, 
 
 ## Natural voices
 
-The page has two kinds of voice. Pick them in settings (book button), under **Voice**, where each character also has its own voice to choose and a **Test voice** button.
+The page has three kinds of voice. Pick them in settings (book button), under **Voice**, where each character also has its own voice to choose and a **Test voice** button.
 
 **1. Free voice built into your phone (default).** The page picks the clearest voice your device has for the language, and a male or female voice to fit each character. On iPhone, the clearest voices are free downloads:
 Settings → Accessibility → Read & Speak (on older iOS: Spoken Content) → Voices → pick Vietnamese (Linh) or English → download an **Enhanced** or **Premium** voice. Then reload the page.
 
-**2. Google natural voice (Chirp 3 HD).** Sounds close to a real person, in Vietnamese and English, with a different voice for each character. You need a Google Cloud API key:
+**2. Kokoro natural English voice (free).** A small open voice model ([Kokoro](https://www.npmjs.com/package/kokoro-js), Apache-2.0) that runs inside your browser, so it needs no key and costs nothing. It speaks **English only**; when a reply is in Vietnamese, the page uses the phone voice for it. In settings, set **Voice type** to **Kokoro natural English voice** and tap **Test voice**.
+
+- **Download:** the first time, it downloads about 115 MB (the 92 MB voice model plus the engine). After that it is saved in the browser and loads quickly. Use Wi-Fi for the first time.
+- **Speed on iPhone:** each sentence is made on your phone, so there can be a short pause before the character starts talking, longer on older phones. GitHub Pages can't turn on the browser's fastest multi-core mode, so it runs on one core. If it is too slow or the page reloads, switch back to another voice type.
+- **Voices:** Tuki am_puck, Bo af_nicole, Kai am_michael, Mia af_heart, Blaze am_fenrir, Yumi af_bella, Beep bm_george, Miso bf_emma. You can pick another in the voice list.
+
+**3. Google natural voice (Chirp 3 HD).** Sounds close to a real person, in Vietnamese and English, with a different voice for each character. You need a Google Cloud API key:
 
 1. At console.cloud.google.com, create a project and turn on billing (Google asks for a card even for the free part).
 2. Open **APIs & Services → Library**, search for **Cloud Text-to-Speech API**, and click **Enable**.
@@ -82,6 +88,7 @@ Claude Opus 5.6 needs your Console organization to use standard 30-day data rete
 - **Brain (Claude):** the official Anthropic TypeScript SDK (`@anthropic-ai/sdk` 1.20.0), loaded in the browser from esm.sh (jsDelivr as backup). Each turn sends the character's system prompt, your study material and the whole conversation (last 60 turns) with streaming on. Opus and Sonnet requests turn on the API's server-side fallback, so a declined request can be answered by another model.
 - **Voice out:** the phone's own voices, or Google's natural voices if you add a key. The character starts speaking each sentence while the rest of the reply is still arriving. With Google voices, the mouth follows the loudness of the real audio.
 - **Voice in:** the browser's speech recognition (Safari on iPhone, Chrome, Edge). Where it isn't available, type, or use the mic on your phone's keyboard.
+- **Kokoro voice:** kokoro-js 1.2.1 (jsDelivr) in a Web Worker, with the 8-bit model from Hugging Face (`onnx-community/Kokoro-82M-v1.0-ONNX`).
 - **3D faces:** three.js 0.158.0 from jsDelivr. If 3D can't run, the page falls back to flat 2D faces.
 - **Study files:** `.txt` and `.md` are read directly; PDFs are read with pdf.js 3.11.174 from cdnjs. Scanned PDFs without real text can't be read.
 
@@ -119,6 +126,7 @@ All characters are original designs. Don't add copies of characters from films, 
 
 ## Changes
 
+- Dec 30, 2026: add Kokoro, a free natural English voice that runs in the browser, with a voice for each character and lip sync.
 - Dec 30, 2026: choose the AI provider (Anthropic, OpenAI, Google Gemini, OpenRouter, Groq, DeepSeek or any OpenAI-compatible API), each with its own key and model list. Also fixed the last sentence of a reply sometimes not being spoken.
 - Dec 30, 2026: clearer, more natural voices. The page picks the best phone voice per character, with gentler pitch, a voice picker and test button, and optional Google natural voices (Chirp 3 HD) with lip sync from the audio.
 - Dec 30, 2026: first GitHub version, with 3D faces, Claude API key settings, live sentence-by-sentence speech, language choice for the microphone, and an optional Cloudflare proxy.
