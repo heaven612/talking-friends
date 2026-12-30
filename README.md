@@ -1,6 +1,6 @@
 # Talking cartoon friends
 
-A web page where you talk out loud, face to face, with original 3D cartoon characters. Claude is the brain: it listens, answers, and talks back. You can also add study notes or a PDF, and the character explains them and quizzes you.
+A web page where you talk out loud, face to face, with original 3D cartoon characters. Claude (or another AI you choose) is the brain: it listens, answers, and talks back. You can also add study notes or a PDF, and the character explains them and quizzes you.
 
 Everything runs in the browser from one file, `index.html`, so it works on GitHub Pages with no server.
 
@@ -10,7 +10,7 @@ Everything runs in the browser from one file, `index.html`, so it works on GitHu
 2. Bấm **Add file → Upload files**, tải lên `index.html` (và thư mục `proxy` nếu muốn), rồi bấm **Commit changes**.
 3. Vào **Settings → Pages**. Ở mục **Source**, chọn **Deploy from a branch**, chọn nhánh `main` và thư mục `/ (root)`, rồi bấm **Save**.
 4. Đợi khoảng 1–2 phút. Trang của bạn sẽ ở `https://TEN-GITHUB.github.io/talking-friends/`.
-5. Mở trang, bấm nút hình quyển sách, dán API key của Claude vào ô **Anthropic API key**, rồi bấm **Test connection**.
+5. Mở trang, bấm nút hình quyển sách. Ở mục **AI brain**, chọn hãng AI ở ô **AI provider** (mặc định là Anthropic/Claude), dán API key, rồi bấm **Test connection**.
 
 **Lấy API key:** vào platform.claude.com, đăng nhập hoặc tạo tài khoản Console, mở **API keys** và tạo key mới. Tài khoản API tính tiền riêng, không dùng chung với gói claude.ai.
 
@@ -28,6 +28,22 @@ Everything runs in the browser from one file, `index.html`, so it works on GitHu
 
 **Keeping the key safe:** never put your key in any file in the repo. The page keeps it only in your browser (in local storage if you tick "Remember the key on this device", otherwise only until you close the tab) and sends it only to Anthropic's API. Anyone else who opens your page needs their own key, unless you set up the proxy below.
 
+## Choosing the AI brain
+
+In settings (book button), under **AI brain**, pick the **AI provider**:
+
+| Provider | Where to get a key | Notes |
+|---|---|---|
+| Anthropic (Claude) | platform.claude.com → API keys | Default. Pick Opus 5.6, Sonnet 5.6 or Haiku 5.5, and how hard it thinks. Works with the optional proxy. |
+| OpenAI | platform.openai.com → API keys | |
+| Google Gemini | aistudio.google.com → Get API key | This is a Gemini key. It is not the Google Cloud key used for natural voices. |
+| OpenRouter | openrouter.ai → Keys | One key for many models from different companies. |
+| Groq | console.groq.com → API Keys | Very fast replies. |
+| DeepSeek | platform.deepseek.com → API keys | |
+| Other | your provider | Any service with an OpenAI-style `chat/completions` API. Type its API address. |
+
+For every provider except Anthropic, tap **Load models** after pasting the key, then pick a model in **Model name** (or type one). Each provider keeps its own key, so you can switch back and forth. Some providers don't allow calls straight from a web page; if one refuses, the page says so, and you can pick another. The character's personality and tutoring rules are the same whichever AI you use, but how well they're followed depends on the model.
+
 ## Natural voices
 
 The page has two kinds of voice. Pick them in settings (book button), under **Voice**, where each character also has its own voice to choose and a **Test voice** button.
@@ -41,7 +57,7 @@ Settings → Accessibility → Read & Speak (on older iOS: Spoken Content) → V
 2. Open **APIs & Services → Library**, search for **Cloud Text-to-Speech API**, and click **Enable**.
 3. Open **APIs & Services → Credentials → Create credentials → API key**.
 4. Click the new key and restrict it: under **Application restrictions** pick **Websites** and add `https://YOUR-NAME.github.io/*`; under **API restrictions** pick **Restrict key** and tick only **Cloud Text-to-Speech API**. Save.
-5. In the page's settings, set **Voice type** to **Google natural voice**, paste the key, and tap **Test voice**.
+5. In the page, tap the book button and scroll down to **Voice**. Set **Voice type** to **Google natural voice**; a box named **Google Cloud API key** appears under it. Paste the key there, tap **Test voice**, then **Close**.
 
 Cost: Google's price list (checked Dec 2026) gives the first 1 million characters of Chirp 3 HD each month free, then 30 US dollars per million characters. A spoken reply is usually 100 to 300 characters, so the free part covers a few thousand replies a month. If Google can't be reached or the key fails, the page falls back to the phone voice.
 
@@ -62,7 +78,8 @@ Claude Opus 5.6 needs your Console organization to use standard 30-day data rete
 
 ## How it works
 
-- **Brain:** the official Anthropic TypeScript SDK (`@anthropic-ai/sdk` 1.20.0), loaded in the browser from esm.sh (jsDelivr as backup). Each turn sends the character's system prompt, your study material and the whole conversation (last 60 turns) with streaming on. Opus and Sonnet requests turn on the API's server-side fallback, so a declined request can be answered by another model.
+- **Brain (other providers):** a streaming call to the provider's OpenAI-style `chat/completions` endpoint, with the same system prompt and history.
+- **Brain (Claude):** the official Anthropic TypeScript SDK (`@anthropic-ai/sdk` 1.20.0), loaded in the browser from esm.sh (jsDelivr as backup). Each turn sends the character's system prompt, your study material and the whole conversation (last 60 turns) with streaming on. Opus and Sonnet requests turn on the API's server-side fallback, so a declined request can be answered by another model.
 - **Voice out:** the phone's own voices, or Google's natural voices if you add a key. The character starts speaking each sentence while the rest of the reply is still arriving. With Google voices, the mouth follows the loudness of the real audio.
 - **Voice in:** the browser's speech recognition (Safari on iPhone, Chrome, Edge). Where it isn't available, type, or use the mic on your phone's keyboard.
 - **3D faces:** three.js 0.158.0 from jsDelivr. If 3D can't run, the page falls back to flat 2D faces.
@@ -102,6 +119,7 @@ All characters are original designs. Don't add copies of characters from films, 
 
 ## Changes
 
+- Dec 30, 2026: choose the AI provider (Anthropic, OpenAI, Google Gemini, OpenRouter, Groq, DeepSeek or any OpenAI-compatible API), each with its own key and model list. Also fixed the last sentence of a reply sometimes not being spoken.
 - Dec 30, 2026: clearer, more natural voices. The page picks the best phone voice per character, with gentler pitch, a voice picker and test button, and optional Google natural voices (Chirp 3 HD) with lip sync from the audio.
 - Dec 30, 2026: first GitHub version, with 3D faces, Claude API key settings, live sentence-by-sentence speech, language choice for the microphone, and an optional Cloudflare proxy.
 

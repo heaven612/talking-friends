@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Talking cartoon friends</title>
-<meta name="description" content="Talk out loud with original 3D cartoon characters powered by Claude. Add study notes or a PDF and they explain and quiz you.">
+<meta name="description" content="Talk out loud with original 3D cartoon characters powered by Claude or another AI. Add study notes or a PDF and they explain and quiz you.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -142,11 +142,23 @@ body.nomic #mic{display:none}
   <select id="voicePick"></select>
   <div class="row"><button class="btn" id="voiceTest" type="button">Test voice</button></div>
   <p id="voiceNote" class="note" style="margin-top:8px"></p>
-  <h3>Connect to Claude</h3>
-  <p class="note">Your key stays in this browser and is sent only to Anthropic (or to your own proxy, if you set one below). Get a key at platform.claude.com under API keys.</p>
-  <label for="apiKey">Anthropic API key</label>
+  <h3>AI brain</h3>
+  <p class="note">Your keys stay in this browser and are sent only to the AI company you pick (or, for Claude, to your own proxy if you set one).</p>
+  <label for="provider">AI provider</label>
+  <select id="provider">
+   <option value="anthropic">Anthropic (Claude)</option>
+   <option value="openai">OpenAI</option>
+   <option value="gemini">Google Gemini</option>
+   <option value="openrouter">OpenRouter (many models in one key)</option>
+   <option value="groq">Groq</option>
+   <option value="deepseek">DeepSeek</option>
+   <option value="custom">Other (OpenAI-compatible)</option>
+  </select>
+  <label for="apiKey" id="apiKeyLbl">API key</label>
   <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
-  <label class="chk"><input id="remember" type="checkbox"> Remember the key on this device</label>
+  <p class="note" id="keyWhere"></p>
+  <label class="chk"><input id="remember" type="checkbox"> Remember my keys on this device</label>
+  <div id="anthBox">
   <label for="model">Model</label>
   <select id="model">
    <option value="claude-opus-5-6">Claude Opus 5.6 (smartest)</option>
@@ -159,15 +171,25 @@ body.nomic #mic{display:none}
    <option value="medium">Balanced</option>
    <option value="high">Deep thinking (slower)</option>
   </select>
+  <label for="proxy">Proxy URL (optional)</label>
+  <input id="proxy" type="url" autocomplete="off" spellcheck="false" placeholder="https://your-proxy.workers.dev">
+  <p class="note">With a proxy, the key lives on your proxy instead, and the key box above takes your proxy's access code (or stays empty).</p>
+  </div>
+  <div id="oaBox">
+  <label for="base">API address</label>
+  <input id="base" type="url" autocomplete="off" spellcheck="false" placeholder="https://.../v1">
+  <label for="omodel">Model name</label>
+  <input id="omodel" type="text" autocomplete="off" spellcheck="false" list="omodels" placeholder="Tap Load models, or type a model name">
+  <datalist id="omodels"></datalist>
+  <div class="row"><button class="btn" id="loadModels" type="button">Load models</button></div>
+  <p class="note">Some providers don't allow calls straight from a web page. If yours refuses, pick another provider.</p>
+  </div>
   <label for="lang">Language you speak</label>
   <select id="lang">
    <option value="">Same as my phone</option>
    <option value="vi-VN">Tiếng Việt</option>
    <option value="en-US">English</option>
   </select>
-  <label for="proxy">Proxy URL (optional)</label>
-  <input id="proxy" type="url" autocomplete="off" spellcheck="false" placeholder="https://your-proxy.workers.dev">
-  <p class="note">With a proxy, the key lives on your proxy instead, and the key box above takes your proxy's access code (or stays empty).</p>
   <div class="row"><button class="btn" id="testKey" type="button">Test connection</button></div>
   <p id="modelNote" class="note" style="margin-top:8px"></p>
   <div class="row">
@@ -288,7 +310,19 @@ const use=()=>Promise.resolve(null);
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let S={cur:'tuki',hist:{},mat:{title:'',text:''},tier:'complex',muted:false};
 let ch=C[0],mode='idle',mood='happy',speaking=false,abortCtl=null,lastModel='';
-const API={key:'',remember:false,model:'claude-opus-5-6',effort:'medium',proxy:'',lang:''};
+const API={key:'',remember:false,model:'claude-opus-5-6',effort:'medium',proxy:'',lang:'',provider:'anthropic',keys:{},base:{},omodel:{}};
+const PROVIDERS={
+ anthropic:{name:'Claude',keyHint:'sk-ant-...',where:'Get a key at platform.claude.com, under API keys.'},
+ openai:{name:'OpenAI',base:'https://api.openai.com/v1',keyHint:'sk-...',where:'Get a key at platform.openai.com, under API keys.'},
+ gemini:{name:'Gemini',base:'https://generativelanguage.googleapis.com/v1beta/openai',keyHint:'AIza...',where:'Get a key at aistudio.google.com, under Get API key.'},
+ openrouter:{name:'OpenRouter',base:'https://openrouter.ai/api/v1',keyHint:'sk-or-...',where:'Get a key at openrouter.ai, under Keys.'},
+ groq:{name:'Groq',base:'https://api.groq.com/openai/v1',keyHint:'gsk_...',where:'Get a key at console.groq.com, under API Keys.'},
+ deepseek:{name:'DeepSeek',base:'https://api.deepseek.com',keyHint:'sk-...',where:'Get a key at platform.deepseek.com, under API keys.'},
+ custom:{name:'your AI',base:'',keyHint:'your key',where:'Use the API address and key your provider gives you. It must offer an OpenAI-style chat/completions API.'}
+};
+const isClaude=()=>API.provider==='anthropic';
+const oaBase=()=>((API.provider==='custom'?API.base.custom:(API.base[API.provider]||PROVIDERS[API.provider].base))||'').replace(/\/+$/,'');
+const brainName=()=>PROVIDERS[API.provider]?.name||'AI';
 let tts=null,dict=null;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let srBroken=false,rec=null,listenVia=null,heard='',partial='';
@@ -357,12 +391,42 @@ async function getClient(){
 function apiError(e){
  const st=e?.status;
  if(e?.sdk)return "[sad] I couldn't load my brain's code. Check your internet and try again.";
+ if((st===401||st===403)&&!isClaude())return "[sad] That API key didn't work. Check it in settings.";
  if(st===401||st===403)return API.proxy?"[sad] Your proxy turned me away. Check the access code in settings.":"[sad] That API key didn't work. Check it in settings.";
- if(st===404)return "[sad] Your account can't use that model. Pick another one in settings.";
+ if(st===404)return isClaude()?"[sad] Your account can't use that model. Pick another one in settings.":"[sad] That model or API address wasn't found. Check both in settings.";
  if(st===429)return '[sad] I need a tiny break. Try again in a moment!';
- if(st===529||st>=500)return "[sad] Claude's servers are busy right now. Try again in a moment.";
- if(st===400)return "[surprised] Claude didn't accept that request. Try a new chat, or a shorter study text.";
- return "[surprised] I couldn't reach Claude. Check your internet or proxy, then try again.";
+ if(st===529||st>=500)return `[sad] ${brainName()}'s servers are busy right now. Try again in a moment.`;
+ if(st===400)return `[surprised] ${brainName()} didn't accept that request. Check the model name, or try a new chat or a shorter study text.`;
+ return isClaude()?"[surprised] I couldn't reach Claude. Check your internet or proxy, then try again.":`[surprised] I couldn't reach ${brainName()}. Check your internet and the API address. Some providers don't allow calls from a web page.`;
+}
+async function oaStream(messages,signal,onText){
+ const base=oaBase();if(!/^https:\/\//i.test(base))throw Object.assign(new Error('base'),{status:404});
+ const r=await fetch(base+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+API.key},
+  body:JSON.stringify({model:API.omodel[API.provider]||'',messages,stream:true})});
+ if(!r.ok||!r.body){let m='';try{m=JSON.stringify(await r.json()).slice(0,300)}catch{}throw Object.assign(new Error(m||'HTTP '+r.status),{status:r.status})}
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf='',full='',model='',finish='';
+ while(true){
+  const {value,done}=await rd.read();if(done)break;
+  buf+=dec.decode(value,{stream:true});
+  let i;while((i=buf.indexOf('\n'))>=0){
+   const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+   if(!line.startsWith('data:'))continue;
+   const data=line.slice(5).trim();if(data==='[DONE]')continue;
+   let j;try{j=JSON.parse(data)}catch{continue}
+   if(j.error)throw Object.assign(new Error(j.error.message||'error'),{status:j.error.code|0||400});
+   if(j.model)model=j.model;
+   const ch0=j.choices&&j.choices[0];if(!ch0)continue;
+   if(ch0.finish_reason)finish=ch0.finish_reason;
+   const d=ch0.delta&&ch0.delta.content;if(typeof d==='string'&&d){full+=d;onText(d)}
+  }
+ }
+ return {text:full,model,finish};
+}
+async function oaModels(){
+ const base=oaBase();if(!/^https:\/\//i.test(base))throw Object.assign(new Error('base'),{status:404});
+ const r=await fetch(base+'/models',{headers:{'Authorization':'Bearer '+API.key}});
+ if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{status:r.status});
+ const j=await r.json();return (j.data||j.models||[]).map(m=>String(m.id||m.name||'').replace(/^models\//,'')).filter(Boolean).sort();
 }
 function clean(raw){
  let t=(raw||'').trim(),md='calm';
@@ -377,12 +441,24 @@ async function send(text,shown){
  text=(text||'').trim();if(!text)return;
  stopTalking(true);
  $('you').textContent='You: '+(shown||text);
- if(!API.key&&!API.proxy){reply("[curious] I need an API key before I can think. Tap the book button and add it under Connect to Claude.");return}
+ if(!API.key&&!(isClaude()&&API.proxy)){reply("[curious] I need an API key before I can think. Tap the book button and add one under AI brain.");return}
  const h=hist();h.push({role:'user',content:text});
  setMode('thinking');setMood('thinking');$('say').textContent='…';
  abortCtl?.abort();const ctl=abortCtl=new AbortController();const forCh=ch.id;
  const sp=liveSpeaker(ctl);
  try{
+  if(!isClaude()){
+   if(!API.omodel[API.provider]){h.pop();sp.cancel();abortCtl=null;reply("[curious] Pick a model name first. Tap the book button, then Load models.");return}
+   let full='',moodSet=false;
+   const res=await oaStream([{role:'system',content:systemPrompt()},...buildMessages(h)],ctl.signal,d=>{if(ctl!==abortCtl||ch.id!==forCh)return;full+=d;if(!moodSet&&/^\s*\[\w+\]/.test(full)){setMood(clean(full).mood);moodSet=true}const c=clean(full).text;if(c&&!/^\[[a-z]*$/i.test(full.trim()))$('say').textContent=c;sp.push(full)});
+   if(ctl!==abortCtl||ch.id!==forCh)return;
+   abortCtl=null;
+   lastModel=res.model||API.omodel[API.provider];modelNote();
+   const raw=res.text.trim()||'[thinking] Hmm, I lost my words. Could you say that again?';
+   h.push({role:'assistant',content:raw});save();
+   const {mood:md,text:t}=clean(raw);setMood(md);$('say').textContent=t;
+   sp.finish(raw);return;
+  }
   const client=await getClient();
   if(ctl!==abortCtl)return;
   const params={model:API.model,max_tokens:4096,system:systemPrompt(),messages:buildMessages(h),output_config:{effort:API.effort},cache_control:{type:'ephemeral'}};
@@ -407,7 +483,7 @@ async function send(text,shown){
 /* speaks each finished sentence while the rest of the reply is still streaming */
 function liveSpeaker(ctl){
  let said=0,pending=0,done=false,started=false,cancelled=false;
- const ok=()=>!S.muted&&(GV.on()||!!window.speechSynthesis)&&!cancelled&&ctl===abortCtl;
+ const ok=()=>!S.muted&&(GV.on()||!!window.speechSynthesis)&&!cancelled&&(abortCtl===ctl||abortCtl===null);
  const say=chunk=>{
   chunk=chunk.trim();if(!chunk)return;
   pending++;if(!started){started=true;setMode('talking')}
@@ -428,7 +504,7 @@ function liveSpeaker(ctl){
   push(raw){if(!ok())return;if(/^\s*\[[^\]]*$/.test(raw))return;next(clean(raw).text,false)},
   finish(raw){
    done=true;
-   if(!ok()){if(!cancelled&&ctl===abortCtl){if(!S.muted&&!window.speechSynthesis&&!GV.on())fakeTalk(clean(raw).text);else setMode('idle')}return}
+   if(!ok()){if(!cancelled&&(abortCtl===ctl||abortCtl===null)){if(!S.muted&&!window.speechSynthesis&&!GV.on())fakeTalk(clean(raw).text);else setMode('idle')}return}
    next(clean(raw).text,true);
    if(!started)setMode('idle');
   },
@@ -924,25 +1000,35 @@ function countNote(){
  const n=$('notes').value.length;
  $('count').textContent=n?`${n.toLocaleString()} characters`+(n>MAX_MAT?`. Only the first ${MAX_MAT.toLocaleString()} will be used.`:''):'';
 }
-function modelNote(msg){$('modelNote').textContent=msg||((API.key||API.proxy)?'Ready to talk.':'Add your API key to start talking.')+(lastModel?` Last reply came from ${lastModel}.`:'')}
+function modelNote(msg){$('modelNote').textContent=msg||((API.key||(isClaude()&&API.proxy))?'Ready to talk.':'Add your API key to start talking.')+(lastModel?` Last reply came from ${lastModel}.`:'')}
 function loadApi(){
  const p=store.get('ctf-api')||{};
  API.model=['claude-opus-5-6','claude-sonnet-5-6','claude-haiku-5-5'].includes(p.model)?p.model:'claude-opus-5-6';
  API.effort=['low','medium','high'].includes(p.effort)?p.effort:'medium';
  API.proxy=typeof p.proxy==='string'?p.proxy:'';API.remember=!!p.remember;API.lang=['vi-VN','en-US'].includes(p.lang)?p.lang:'';LANG=API.lang;
  GV.engine=p.engine==='google'?'google':'browser';
- let k='',g='';try{const st=API.remember?localStorage:sessionStorage;k=st.getItem('ctf-key')||'';g=st.getItem('ctf-gkey')||''}catch{}
- API.key=k;GV.key=g;
+ API.provider=PROVIDERS[p.provider]?p.provider:'anthropic';API.base=p.base&&typeof p.base==='object'?p.base:{};API.omodel=p.omodel&&typeof p.omodel==='object'?p.omodel:{};
+ let g='';API.keys={};try{const st=API.remember?localStorage:sessionStorage;for(const id of Object.keys(PROVIDERS)){const v=st.getItem(id==='anthropic'?'ctf-key':'ctf-key-'+id);if(v)API.keys[id]=v}g=st.getItem('ctf-gkey')||''}catch{}
+ API.key=API.keys[API.provider]||'';GV.key=g;
 }
 function saveApi(){
- API.key=$('apiKey').value.trim();API.remember=$('remember').checked;API.model=$('model').value;API.effort=$('effort').value;
+ API.key=$('apiKey').value.trim();API.keys[API.provider]=API.key;API.remember=$('remember').checked;
+ const bv=$('base').value.trim();if(API.provider==='custom')API.base.custom=/^https:\/\//i.test(bv)?bv:'';API.omodel[API.provider]=$('omodel').value.trim();API.model=$('model').value;API.effort=$('effort').value;
  API.lang=$('lang').value;LANG=API.lang;GV.engine=$('engine').value==='google'?'google':'browser';GV.key=$('gkey').value.trim();
  const px=$('proxy').value.trim();API.proxy=/^https:\/\//i.test(px)?px:'';
- store.set('ctf-api',{model:API.model,effort:API.effort,proxy:API.proxy,remember:API.remember,lang:API.lang,engine:GV.engine});
- try{for(const st of [localStorage,sessionStorage]){st.removeItem('ctf-key');st.removeItem('ctf-gkey')}const st=API.remember?localStorage:sessionStorage;if(API.key)st.setItem('ctf-key',API.key);if(GV.key)st.setItem('ctf-gkey',GV.key)}catch{}
+ store.set('ctf-api',{model:API.model,effort:API.effort,proxy:API.proxy,remember:API.remember,lang:API.lang,engine:GV.engine,provider:API.provider,base:API.base,omodel:API.omodel});
+ try{for(const st of [localStorage,sessionStorage]){st.removeItem('ctf-key');st.removeItem('ctf-gkey');for(const id of Object.keys(PROVIDERS))if(id!=='anthropic')st.removeItem('ctf-key-'+id)}const st=API.remember?localStorage:sessionStorage;for(const [id,v] of Object.entries(API.keys))if(v)st.setItem(id==='anthropic'?'ctf-key':'ctf-key-'+id,v);if(GV.key)st.setItem('ctf-gkey',GV.key)}catch{}
  modelNote();
 }
-function fillApi(){$('apiKey').value=API.key;$('remember').checked=API.remember;$('model').value=API.model;$('effort').value=API.effort;$('proxy').value=API.proxy;$('lang').value=API.lang;$('engine').value=GV.engine;$('gkey').value=GV.key}
+function showProvider(){
+ const P=PROVIDERS[API.provider];
+ $('provider').value=API.provider;$('apiKeyLbl').textContent=P.name+' API key';$('apiKey').placeholder=P.keyHint;$('keyWhere').textContent=P.where;
+ $('apiKey').value=API.keys[API.provider]||'';
+ $('anthBox').style.display=isClaude()?'':'none';$('oaBox').style.display=isClaude()?'none':'';
+ $('base').value=API.provider==='custom'?(API.base.custom||''):P.base;$('base').readOnly=API.provider!=='custom';
+ $('omodel').value=API.omodel[API.provider]||'';$('omodels').innerHTML='';
+}
+function fillApi(){showProvider();$('apiKey').value=API.key;$('remember').checked=API.remember;$('model').value=API.model;$('effort').value=API.effort;$('proxy').value=API.proxy;$('lang').value=API.lang;$('engine').value=GV.engine;$('gkey').value=GV.key}
 function voiceSample(){return VI.test(($('say').textContent||''))||LANG.startsWith('vi')?`Xin chào, mình là ${ch.name}. Rất vui được nói chuyện với bạn!`:`Hi, I'm ${ch.name}. It's so nice to talk with you!`}
 function fillVoices(){
  const sel=$('voicePick');$('voiceLbl').textContent='Voice for '+ch.name;
@@ -1013,9 +1099,20 @@ $('file').addEventListener('change',async e=>{
 });
 for(const id of ['apiKey','remember','model','effort','proxy','lang','gkey'])$(id).addEventListener('change',saveApi);
 $('engine').addEventListener('change',()=>{saveApi();fillVoices()});
+for(const id of ['base','omodel'])$(id).addEventListener('change',saveApi);
+$('provider').addEventListener('change',()=>{saveApi();API.provider=$('provider').value;API.key=API.keys[API.provider]||'';showProvider();saveApi()});
+$('loadModels').onclick=async()=>{
+ saveApi();if(!API.key){modelNote('Paste your API key first.');return}
+ modelNote('Loading models…');
+ try{const list=await oaModels();$('omodels').innerHTML='';for(const m of list){const o=document.createElement('option');o.value=m;$('omodels').appendChild(o)}
+  modelNote(list.length?`Found ${list.length} models. Tap the Model name box to pick one.`:'No models came back. Type a model name instead.');
+  if(list.length&&!$('omodel').value){$('omodel').focus()}}
+ catch(e){modelNote(clean(apiError(e)).text)}
+};
 $('testKey').onclick=async()=>{
- saveApi();if(!API.key&&!API.proxy){modelNote('Paste your API key first.');return}
+ saveApi();if(!API.key&&!(isClaude()&&API.proxy)){modelNote('Paste your API key first.');return}
  modelNote('Checking…');
+ if(!isClaude()){try{const list=await oaModels();modelNote('It works. '+(API.omodel[API.provider]?'Using '+API.omodel[API.provider]+'.':'Now pick a model name.')+' ('+list.length+' models available)')}catch(e){modelNote(clean(apiError(e)).text)}return}
  try{const c=await getClient();const m=await c.models.retrieve(API.model);modelNote('It works. Your key can use '+(m.display_name||API.model)+'.')}
  catch(e){modelNote(clean(apiError(e)).text)}
 };
@@ -1039,7 +1136,7 @@ function start(data){
  renderPicker();pickChar(ch.id,true);applyStudy();
  if(S.muted){S.muted=false;$('muteBtn').click()}
  updateMic();
- if(!API.key&&!API.proxy)$('say').textContent=`Hi, I'm ${ch.name}! Tap the book button and add your Claude API key, then we can talk.`;
+ if(!API.key&&!(isClaude()&&API.proxy))$('say').textContent=`Hi, I'm ${ch.name}! Tap the book button and add an AI API key, then we can talk.`;
  requestAnimationFrame(frame);
  start3D();
  use('tts').then(t=>{tts=t;t?.onState?.(({state})=>{speaking=state==='speaking';if(state==='idle'&&mode==='talking'&&!window.speechSynthesis?.speaking)setMode('idle')})});
