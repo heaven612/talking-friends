@@ -180,9 +180,10 @@ body.nomic #mic{display:none}
   <label for="base">API address</label>
   <input id="base" type="url" autocomplete="off" spellcheck="false" placeholder="https://.../v1">
   <label for="omodel">Model name</label>
-  <input id="omodel" type="text" autocomplete="off" spellcheck="false" list="omodels" placeholder="Tap Load models, or type a model name">
-  <datalist id="omodels"></datalist>
+  <select id="omodelPick" aria-label="Pick a model"><option value="">Tap Load models to see the list</option></select>
   <div class="row"><button class="btn" id="loadModels" type="button">Load models</button></div>
+  <label for="omodel">Or type a model name</label>
+  <input id="omodel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="model name">
   <p class="note">Some providers don't allow calls straight from a web page. If yours refuses, pick another provider.</p>
   </div>
   <label for="lang">Language you speak</label>
@@ -427,7 +428,27 @@ async function oaModels(){
  const base=oaBase();if(!/^https:\/\//i.test(base))throw Object.assign(new Error('base'),{status:404});
  const r=await fetch(base+'/models',{headers:{'Authorization':'Bearer '+API.key}});
  if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{status:r.status});
- const j=await r.json();return (j.data||j.models||[]).map(m=>String(m.id||m.name||'').replace(/^models\//,'')).filter(Boolean).sort();
+ const j=await r.json();
+ const skip=/embed|tts|whisper|dall-e|imagen|image|audio|moderation|transcri|realtime|veo|aqa|davinci|babbage|guard|rerank/i;
+ return [...new Set((j.data||j.models||[]).map(m=>String(m.id||m.name||'').replace(/^models\//,'')).filter(x=>x&&!skip.test(x)))].sort();
+}
+const MODELS={};
+const SUGGEST={gemini:'gemini-flash-latest'};
+function renderModels(){
+ const list=MODELS[API.provider]||[],cur=API.omodel[API.provider]||'',sel=$('omodelPick');
+ const opts=list.length?['<option value="">Pick a model ('+list.length+')</option>']:['<option value="">Tap Load models to see the list</option>'];
+ for(const m of list){const o=document.createElement('option');o.value=m;o.textContent=m;opts.push(o.outerHTML)}
+ sel.innerHTML=opts.join('');sel.value=list.includes(cur)?cur:'';
+}
+async function loadModelList(auto){
+ if(!API.key){if(!auto)modelNote('Paste your API key first.');return}
+ modelNote('Loading models…');
+ try{
+  const list=await oaModels();MODELS[API.provider]=list;
+  if(!API.omodel[API.provider]){const sg=SUGGEST[API.provider];if(sg&&list.includes(sg)){API.omodel[API.provider]=sg;$('omodel').value=sg;saveApi()}}
+  renderModels();
+  modelNote(list.length?(API.omodel[API.provider]?`Found ${list.length} models. Using ${API.omodel[API.provider]}.`:`Found ${list.length} models. Pick one in the list above.`):'No models came back. Type a model name instead.');
+ }catch(e){modelNote(clean(apiError(e)).text+(e&&e.status?' (code '+e.status+')':''))}
 }
 function clean(raw){
  let t=(raw||'').trim(),md='calm';
@@ -1100,7 +1121,7 @@ function showProvider(){
  $('apiKey').value=API.keys[API.provider]||'';
  $('anthBox').style.display=isClaude()?'':'none';$('oaBox').style.display=isClaude()?'none':'';
  $('base').value=API.provider==='custom'?(API.base.custom||''):P.base;$('base').readOnly=API.provider!=='custom';
- $('omodel').value=API.omodel[API.provider]||'';$('omodels').innerHTML='';
+ $('omodel').value=API.omodel[API.provider]||'';renderModels();
 }
 function fillApi(){showProvider();$('apiKey').value=API.key;$('remember').checked=API.remember;$('model').value=API.model;$('effort').value=API.effort;$('proxy').value=API.proxy;$('lang').value=API.lang;$('engine').value=GV.engine;$('gkey').value=GV.key}
 function voiceSample(){if(GV.engine==='kokoro')return `Hi, I'm ${ch.name}. It's so nice to talk with you!`;return VI.test(($('say').textContent||''))||LANG.startsWith('vi')?`Xin chào, mình là ${ch.name}. Rất vui được nói chuyện với bạn!`:`Hi, I'm ${ch.name}. It's so nice to talk with you!`}
@@ -1179,14 +1200,9 @@ for(const id of ['apiKey','remember','model','effort','proxy','lang','gkey'])$(i
 $('engine').addEventListener('change',()=>{saveApi();fillVoices();if(GV.engine==='kokoro'){unlock();kokoroInit().catch(()=>{})}});
 for(const id of ['base','omodel'])$(id).addEventListener('change',saveApi);
 $('provider').addEventListener('change',()=>{saveApi();API.provider=$('provider').value;API.key=API.keys[API.provider]||'';showProvider();saveApi()});
-$('loadModels').onclick=async()=>{
- saveApi();if(!API.key){modelNote('Paste your API key first.');return}
- modelNote('Loading models…');
- try{const list=await oaModels();$('omodels').innerHTML='';for(const m of list){const o=document.createElement('option');o.value=m;$('omodels').appendChild(o)}
-  modelNote(list.length?`Found ${list.length} models. Tap the Model name box to pick one.`:'No models came back. Type a model name instead.');
-  if(list.length&&!$('omodel').value){$('omodel').focus()}}
- catch(e){modelNote(clean(apiError(e)).text)}
-};
+$('loadModels').onclick=()=>{saveApi();loadModelList(false)};
+$('omodelPick').addEventListener('change',()=>{const v=$('omodelPick').value;if(v){$('omodel').value=v;saveApi();modelNote('Using '+v+'.')}});
+$('apiKey').addEventListener('change',()=>{if(!isClaude()&&API.key&&!(MODELS[API.provider]||[]).length)loadModelList(true)});
 $('testKey').onclick=async()=>{
  saveApi();if(!API.key&&!(isClaude()&&API.proxy)){modelNote('Paste your API key first.');return}
  modelNote('Checking…');
