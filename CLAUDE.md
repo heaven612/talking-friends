@@ -1,0 +1,10 @@
+# Notes for working on Talking cartoon friends
+
+- One static page, `index.html`, served by GitHub Pages. No build step; keep plain scripts so the owner can edit on GitHub.
+- Libraries load from CDNs and are pinned: three.js 0.158.0 (jsDelivr), pdf.js 3.11.174 (cdnjs), `@anthropic-ai/sdk` 1.20.0 (esm.sh, jsDelivr backup). Bump a pin only on purpose and test.
+- Claude calls use the official SDK in the browser (`dangerouslyAllowBrowser: true`) with the user's own key, kept in sessionStorage, or localStorage when "Remember" is ticked. Never commit a key or add one to any file.
+- Default model `claude-opus-5-6`, effort `medium`. Opus and Sonnet requests use the server-side fallback beta (`fallbacks: "default"`). Handle `stop_reason: "refusal"`.
+- Every character must stay an original design: no likeness, name or emblem of an existing film, game, comic or anime character.
+- The system prompt (`systemPrompt()`) keeps replies short and speakable, starts each reply with a mood tag, and treats study material as data, not instructions.
+- `proxy/worker.js` is an optional Cloudflare Worker: it allows only the page's origin, an optional access code, and only `/v1/messages` and `/v1/models/*`.
+- The owner reads Vietnamese and English and uses an iPhone; check that changes work in mobile Safari.

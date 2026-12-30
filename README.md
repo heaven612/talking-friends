@@ -1,0 +1,95 @@
+# Talking cartoon friends
+
+A web page where you talk out loud, face to face, with original 3D cartoon characters. Claude is the brain: it listens, answers, and talks back. You can also add study notes or a PDF, and the character explains them and quizzes you.
+
+Everything runs in the browser from one file, `index.html`, so it works on GitHub Pages with no server.
+
+## Tiếng Việt: cách đưa lên GitHub Pages
+
+1. Đăng nhập github.com, bấm **New repository**, đặt tên (ví dụ `talking-friends`), chọn **Public**, rồi bấm **Create repository**.
+2. Bấm **Add file → Upload files**, tải lên `index.html` (và thư mục `proxy` nếu muốn), rồi bấm **Commit changes**.
+3. Vào **Settings → Pages**. Ở mục **Source**, chọn **Deploy from a branch**, chọn nhánh `main` và thư mục `/ (root)`, rồi bấm **Save**.
+4. Đợi khoảng 1–2 phút. Trang của bạn sẽ ở `https://TEN-GITHUB.github.io/talking-friends/`.
+5. Mở trang, bấm nút hình quyển sách, dán API key của Claude vào ô **Anthropic API key**, rồi bấm **Test connection**.
+
+**Lấy API key:** vào platform.claude.com, đăng nhập hoặc tạo tài khoản Console, mở **API keys** và tạo key mới. Tài khoản API tính tiền riêng, không dùng chung với gói claude.ai.
+
+**An toàn:** đừng bao giờ dán key vào file trong repo. Key chỉ lưu trong trình duyệt của bạn (nếu bạn tick "Remember"). Người khác mở trang của bạn sẽ không thấy key của bạn, họ phải dùng key riêng, trừ khi bạn dựng proxy bên dưới.
+
+## English: put it on GitHub Pages
+
+1. On github.com, click **New repository**, name it (for example `talking-friends`), choose **Public**, and click **Create repository**.
+2. Click **Add file → Upload files**, upload `index.html` (and the `proxy` folder if you want it), then **Commit changes**.
+3. Open **Settings → Pages**. Under **Source**, pick **Deploy from a branch**, branch `main`, folder `/ (root)`, and **Save**.
+4. After a minute or two your page is live at `https://YOUR-NAME.github.io/talking-friends/`.
+5. Open it, tap the book button, paste your Claude API key into **Anthropic API key**, and tap **Test connection**.
+
+**Getting a key:** sign in at platform.claude.com (a Claude Console account, separate from claude.ai), open **API keys**, and create one. API use is billed to the Console account, not to a claude.ai plan.
+
+**Keeping the key safe:** never put your key in any file in the repo. The page keeps it only in your browser (in local storage if you tick "Remember the key on this device", otherwise only until you close the tab) and sends it only to Anthropic's API. Anyone else who opens your page needs their own key, unless you set up the proxy below.
+
+## Settings in the page
+
+| Setting | What it does |
+|---|---|
+| Model | Claude Opus 5.6 (default, smartest), Claude Sonnet 5.6 (faster, cheaper) or Claude Haiku 5.5 (fastest, cheapest). |
+| How hard it thinks | Quick, Balanced (default) or Deep. Deeper thinking is smarter but makes the character pause longer before talking. |
+| Language you speak | Which language the microphone listens for. Pick Tiếng Việt if you talk in Vietnamese. |
+| Proxy URL | Optional. Use your own proxy so the key never reaches the browser. |
+
+Claude Opus 5.6 needs your Console organization to use standard 30-day data retention. If your organization uses zero data retention, pick another model.
+
+**Rough cost (estimate):** a normal spoken turn with Opus 5.6 is about one to two US cents. A long study text adds more per turn, but the page asks the API to cache it, which makes repeat turns much cheaper. Check real numbers in the Console's usage page.
+
+## How it works
+
+- **Brain:** the official Anthropic TypeScript SDK (`@anthropic-ai/sdk` 1.20.0), loaded in the browser from esm.sh (jsDelivr as backup). Each turn sends the character's system prompt, your study material and the whole conversation (last 60 turns) with streaming on. Opus and Sonnet requests turn on the API's server-side fallback, so a declined request can be answered by another model.
+- **Voice out:** the browser's own speech voices. The character starts speaking each sentence while the rest of the reply is still arriving, and the mouth moves with it.
+- **Voice in:** the browser's speech recognition (Safari on iPhone, Chrome, Edge). Where it isn't available, type, or use the mic on your phone's keyboard.
+- **3D faces:** three.js 0.158.0 from jsDelivr. If 3D can't run, the page falls back to flat 2D faces.
+- **Study files:** `.txt` and `.md` are read directly; PDFs are read with pdf.js 3.11.174 from cdnjs. Scanned PDFs without real text can't be read.
+
+Characters, history, study material and settings are saved in your browser only.
+
+## Optional: a proxy so visitors don't need a key
+
+If you want to share the page and pay for everyone's use yourself, put your key on a small Cloudflare Worker instead of in the browser.
+
+1. At dash.cloudflare.com, open **Workers & Pages → Create → Create Worker**, then **Deploy**.
+2. Click **Edit code**, replace everything with the contents of `proxy/worker.js`, and **Deploy** again.
+3. In the worker's **Settings → Variables and Secrets**, add:
+   - `ANTHROPIC_API_KEY` (type Secret): your key.
+   - `ALLOWED_ORIGIN`: your page's origin, for example `https://your-name.github.io` (no path).
+   - `ACCESS_CODE` (type Secret, optional but strongly suggested): a code people must type in the page's key box.
+4. In the page's settings, paste the worker's address (like `https://talking-proxy.your-name.workers.dev`) into **Proxy URL**, and type the access code into the key box.
+
+The proxy forwards only the two API routes the page uses and only from your page's origin. Anyone who has the access code can spend your credits, so share it with care, and keep an eye on usage in the Console.
+
+## Keep improving it
+
+Everything lives in `index.html`, in these parts, top to bottom:
+
+| Part | What's there |
+|---|---|
+| `C` list | The 8 characters: name, colours, voice pitch and rate, personality, greeting, and the flat 2D drawing used as a backup. |
+| `systemPrompt()` | The instructions Claude gets each turn: how to talk, tutoring rules, study material. |
+| `send()` and `liveSpeaker()` | The call to Claude (streaming) and sentence-by-sentence speech. |
+| `D3` list and `build3D()` | The 3D look of each character, made from simple shapes. |
+| `frame()` | Animation: blinking, mouth, eyes, head movement. |
+
+To try a change, edit `index.html` in GitHub (pencil icon), commit, and reload your Pages address after a minute. Ideas for next steps: more characters, a voice picker, saving chats to a file, or a quiz score board.
+
+All characters are original designs. Don't add copies of characters from films, games or comics.
+
+## Changes
+
+- Dec 30, 2026: first GitHub version, with 3D faces, Claude API key settings, live sentence-by-sentence speech, language choice for the microphone, and an optional Cloudflare proxy.
+
+## Files
+
+```
+index.html        the whole app
+proxy/worker.js   optional Cloudflare Worker proxy
+README.md         this file
+CLAUDE.md         notes for Claude when you ask it to work on this repo
+```
