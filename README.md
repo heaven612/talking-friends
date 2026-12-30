@@ -127,6 +127,7 @@ All characters are original designs. Don't add copies of characters from films, 
 
 ## Changes
 
+- Dec 30, 2026: shorter wait before the character speaks. The first part of a reply is spoken as soon as its first phrase arrives, Kokoro starts loading when the page opens, a Kokoro voice that failed to load no longer holds up every sentence, and the page says so when Kokoro is too slow on your phone.
 - Dec 30, 2026: when the AI refuses a request, the page now says why (for example, no free quota for that model) and shows the provider's own message under the chat box. The recommended model is listed first.
 - Dec 30, 2026: the model list is now a normal pick list that loads by itself after you paste a key (the old one didn't show on iPhone), and Gemini starts on `gemini-flash-latest`.
 - Dec 30, 2026: Kokoro now loads from its own worker file, falls back to the page if needed, and shows a clear reason with details when it can't load.

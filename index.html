@@ -527,6 +527,7 @@ function liveSpeaker(ctl){
    const rest=text.slice(said);
    const m=rest.match(final?/^[\s\S]*?[.!?…。！？](?=\s|$)/:/^[\s\S]*?[.!?…。！？](?=\s)/);
    if(m&&(m[0].length>=12||final)){say(m[0]);said+=m[0].length;continue}
+   if(!said&&!final){const k=rest.match(/^[\s\S]{24,}?[,;:，](?=\s)/);if(k){say(k[0]);said+=k[0].length;continue}}
    if(final){say(rest);said=text.length}
    break;
   }
@@ -555,7 +556,7 @@ function audioInit(){
 function gVoice(text,c){const lc=speechLang(text)==='vi'?'vi-VN':'en-US',v=CHIRP.some(x=>x[0]===VOICES.google[c.id])?VOICES.google[c.id]:c.gv;return{languageCode:lc,name:lc+'-Chirp3-HD-'+v}}
 const KOKORO_URL='https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js';
 const KOKORO=[['af_heart','female, warm'],['af_bella','female, bright'],['af_nicole','female, soft'],['af_sarah','female'],['af_kore','female'],['af_aoede','female'],['bf_emma','female, British'],['bf_isabella','female, British'],['am_puck','male, playful'],['am_michael','male'],['am_fenrir','male, strong'],['bm_george','male, British'],['bm_fable','male, British']];
-let kWorker=null,kReady=null,kSeq=0,kMode='',kMain=null;const kWait=new Map(),kFiles={};
+let kWorker=null,kReady=null,kSeq=0,kMode='',kMain=null,kDead=null,kSlowWarned=false;const kWait=new Map(),kFiles={};
 function kProgress(m){
  if(m.file&&m.total)kFiles[m.file]=[m.loaded||0,m.total];
  let a=0,b=0;for(const [x,y] of Object.values(kFiles)){a+=x;b+=y}
@@ -608,7 +609,7 @@ function kokoroInit(){
   }
   if(/Kokoro/.test($('hint').textContent))$('hint').textContent='';
  })();
- kReady.catch(e=>{kReady=null;kShowError(e)});
+ kReady.catch(e=>{kReady=null;kDead=e;kShowError(e)});
  return kReady;
 }
 function kCall(msg){return new Promise((ok,no)=>{if(!kWorker)return no(kErr('worker stopped','voice'));const id=++kSeq;kWait.set(id,{ok,no});kWorker.postMessage({...msg,id})})}
@@ -617,9 +618,13 @@ async function kGen(text,voice,speed){
  return await kCall({type:'gen',text,voice,speed});
 }
 async function kokoroBuf(text,c){
+ if(kDead)throw Object.assign(new Error('kokoro off'),{skip:true});
  await kokoroInit();
  const v=KOKORO.some(x=>x[0]===VOICES.kokoro[c.id])?VOICES.kokoro[c.id]:c.kv;
+ const t0=performance.now();
  const m=await kGen(text,v,c.rate);
+ const dt=performance.now()-t0,dur=m.audio.length/(m.rate||24000)*1000;
+ if(dt>3500&&dt>dur*1.2&&!kSlowWarned){kSlowWarned=true;$('hint').textContent=`Kokoro needed ${Math.round(dt/1000)} seconds to make one sentence on this phone. For quicker replies, pick the phone voice or Google voice in settings.`}
  const ctx=audioInit();if(!ctx)throw new Error('no audio');
  const buf=ctx.createBuffer(1,m.audio.length,m.rate);buf.copyToChannel(m.audio,0);return buf;
 }
@@ -1189,7 +1194,7 @@ $('stage').onclick=()=>{unlock();if(mode==='talking'){stopTalking();return}if(mo
 $('muteBtn').onclick=()=>{S.muted=!S.muted;$('muteBtn').setAttribute('aria-pressed',S.muted);$('muteBtn').setAttribute('aria-label',S.muted?'Unmute voice':'Mute voice');$('wave').style.display=S.muted?'none':'';if(S.muted)stopTalking();save()};
 $('studyBtn').onclick=openSheet;
 $('voicePick').addEventListener('change',()=>{const v=$('voicePick').value;if(GV.engine==='kokoro')VOICES.kokoro[ch.id]=v;else if(GV.engine==='google')VOICES.google[ch.id]=v;else if(tts)VOICES.claude[ch.id]=v;else VOICES.browser[ch.id]=v;saveVoices()});
-$('voiceTest').onclick=testVoice;$('closeSheet').onclick=()=>{saveApi();closeSheet()};
+$('voiceTest').onclick=()=>{kDead=null;testVoice()};$('closeSheet').onclick=()=>{saveApi();closeSheet()};
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('open'))closeSheet()});
 $('notes').addEventListener('input',countNote);
@@ -1206,7 +1211,7 @@ $('file').addEventListener('change',async e=>{
  }catch{$('fileNote').textContent="I couldn't read that file. Try a .txt or .pdf, or paste the text in."}
 });
 for(const id of ['apiKey','remember','model','effort','proxy','lang','gkey'])$(id).addEventListener('change',saveApi);
-$('engine').addEventListener('change',()=>{saveApi();fillVoices();if(GV.engine==='kokoro'){unlock();kokoroInit().catch(()=>{})}});
+$('engine').addEventListener('change',()=>{saveApi();fillVoices();if(GV.engine==='kokoro'){unlock();kDead=null;kokoroInit().catch(()=>{})}});
 for(const id of ['base','omodel'])$(id).addEventListener('change',saveApi);
 $('provider').addEventListener('change',()=>{saveApi();API.provider=$('provider').value;API.key=API.keys[API.provider]||'';showProvider();saveApi()});
 $('loadModels').onclick=()=>{saveApi();loadModelList(false)};
@@ -1242,6 +1247,7 @@ function start(data){
  if(!API.key&&!(isClaude()&&API.proxy))$('say').textContent=`Hi, I'm ${ch.name}! Tap the book button and add an AI API key, then we can talk.`;
  requestAnimationFrame(frame);
  start3D();
+ if(GV.engine==='kokoro')setTimeout(()=>{kokoroInit().catch(()=>{})},1500);
  use('tts').then(t=>{tts=t;t?.onState?.(({state})=>{speaking=state==='speaking';if(state==='idle'&&mode==='talking'&&!window.speechSynthesis?.speaking)setMode('idle')})});
  use('dictation').then(d=>{
   dict=d;
