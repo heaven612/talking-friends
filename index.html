@@ -396,6 +396,7 @@ function apiError(e){
  if((st===401||st===403)&&!isClaude())return "[sad] That API key didn't work. Check it in settings.";
  if(st===401||st===403)return API.proxy?"[sad] Your proxy turned me away. Check the access code in settings.":"[sad] That API key didn't work. Check it in settings.";
  if(st===404)return isClaude()?"[sad] Your account can't use that model. Pick another one in settings.":"[sad] That model or API address wasn't found. Check both in settings.";
+ if(st===429&&/quota|exceeded|resource_exhausted|billing|credit|limit: 0|insufficient/i.test(String(e&&e.message||'')))return isClaude()?"[sad] Your Claude account is out of credit or over its limit. Check billing at platform.claude.com.":`[sad] ${brainName()} says your key has no quota left for this model. Pick another model in settings, or check billing with ${brainName()}.`;
  if(st===429)return '[sad] I need a tiny break. Try again in a moment!';
  if(st===529||st>=500)return `[sad] ${brainName()}'s servers are busy right now. Try again in a moment.`;
  if(st===400)return `[surprised] ${brainName()} didn't accept that request. Check the model name, or try a new chat or a shorter study text.`;
@@ -405,7 +406,7 @@ async function oaStream(messages,signal,onText){
  const base=oaBase();if(!/^https:\/\//i.test(base))throw Object.assign(new Error('base'),{status:404});
  const r=await fetch(base+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+API.key},
   body:JSON.stringify({model:API.omodel[API.provider]||'',messages,stream:true})});
- if(!r.ok||!r.body){let m='';try{m=JSON.stringify(await r.json()).slice(0,300)}catch{}throw Object.assign(new Error(m||'HTTP '+r.status),{status:r.status})}
+ if(!r.ok||!r.body)throw await httpError(r);
  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',full='',model='',finish='';
  while(true){
   const {value,done}=await rd.read();if(done)break;
@@ -424,10 +425,16 @@ async function oaStream(messages,signal,onText){
  }
  return {text:full,model,finish};
 }
+async function httpError(r){
+ let m='';
+ try{const t=await r.text();try{const j=JSON.parse(t),e0=Array.isArray(j)?j[0]:j;m=(e0&&e0.error&&(e0.error.message||e0.error.status))||(e0&&e0.message)||t}catch{m=t}}catch{}
+ return Object.assign(new Error(String(m||'HTTP '+r.status).replace(/\s+/g,' ').slice(0,400)),{status:r.status});
+}
+function errDetail(e){const st=e&&e.status;const m=String(e&&e.message||'').replace(/\s+/g,' ').trim();return m?('Details'+(st?' ('+st+')':'')+': '+m.slice(0,220)):''}
 async function oaModels(){
  const base=oaBase();if(!/^https:\/\//i.test(base))throw Object.assign(new Error('base'),{status:404});
  const r=await fetch(base+'/models',{headers:{'Authorization':'Bearer '+API.key}});
- if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{status:r.status});
+ if(!r.ok)throw await httpError(r);
  const j=await r.json();
  const skip=/embed|tts|whisper|dall-e|imagen|image|audio|moderation|transcri|realtime|veo|aqa|davinci|babbage|guard|rerank/i;
  return [...new Set((j.data||j.models||[]).map(m=>String(m.id||m.name||'').replace(/^models\//,'')).filter(x=>x&&!skip.test(x)))].sort();
@@ -437,7 +444,8 @@ const SUGGEST={gemini:'gemini-flash-latest'};
 function renderModels(){
  const list=MODELS[API.provider]||[],cur=API.omodel[API.provider]||'',sel=$('omodelPick');
  const opts=list.length?['<option value="">Pick a model ('+list.length+')</option>']:['<option value="">Tap Load models to see the list</option>'];
- for(const m of list){const o=document.createElement('option');o.value=m;o.textContent=m;opts.push(o.outerHTML)}
+ const sg=SUGGEST[API.provider],ordered=list.includes(sg)?[sg,...list.filter(x=>x!==sg)]:list;
+ for(const m of ordered){const o=document.createElement('option');o.value=m;o.textContent=m===sg?m+' (recommended)':m;opts.push(o.outerHTML)}
  sel.innerHTML=opts.join('');sel.value=list.includes(cur)?cur:'';
 }
 async function loadModelList(auto){
@@ -448,7 +456,7 @@ async function loadModelList(auto){
   if(!API.omodel[API.provider]){const sg=SUGGEST[API.provider];if(sg&&list.includes(sg)){API.omodel[API.provider]=sg;$('omodel').value=sg;saveApi()}}
   renderModels();
   modelNote(list.length?(API.omodel[API.provider]?`Found ${list.length} models. Using ${API.omodel[API.provider]}.`:`Found ${list.length} models. Pick one in the list above.`):'No models came back. Type a model name instead.');
- }catch(e){modelNote(clean(apiError(e)).text+(e&&e.status?' (code '+e.status+')':''))}
+ }catch(e){modelNote(clean(apiError(e)).text+' '+errDetail(e))}
 }
 function clean(raw){
  let t=(raw||'').trim(),md='calm';
@@ -477,7 +485,7 @@ async function send(text,shown){
    abortCtl=null;
    lastModel=res.model||API.omodel[API.provider];modelNote();
    const raw=res.text.trim()||'[thinking] Hmm, I lost my words. Could you say that again?';
-   h.push({role:'assistant',content:raw});save();
+   h.push({role:'assistant',content:raw});save();updateMic();
    const {mood:md,text:t}=clean(raw);setMood(md);$('say').textContent=t;
    sp.finish(raw);return;
   }
@@ -494,12 +502,13 @@ async function send(text,shown){
   if(msg.stop_reason==='refusal'){h.pop();sp.cancel();reply("[calm] I can't help with that one. Let's talk about something else!");return}
   lastModel=String(msg.model||'');modelNote();
   const raw=(msg.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('').trim()||full.trim()||'[thinking] Hmm, I lost my words. Could you say that again?';
-  h.push({role:'assistant',content:raw});save();
+  h.push({role:'assistant',content:raw});save();updateMic();
   const {mood:md,text:t}=clean(raw);setMood(md);$('say').textContent=t;
   sp.finish(raw);
  }catch(e){
   if(ctl!==abortCtl)return;abortCtl=null;h.pop();sp.cancel();
   reply(apiError(e));
+  const dt=errDetail(e);if(dt&&!e.sdk)$('hint').textContent=dt;
  }
 }
 /* speaks each finished sentence while the rest of the reply is still streaming */

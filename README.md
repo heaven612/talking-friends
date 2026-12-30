@@ -42,7 +42,7 @@ In settings (book button), under **AI brain**, pick the **AI provider**:
 | DeepSeek | platform.deepseek.com → API keys | |
 | Other | your provider | Any service with an OpenAI-style `chat/completions` API. Type its API address. |
 
-For every provider except Anthropic, paste the key and the page loads the model list by itself (or tap **Load models**). Pick a model in the list, or type one in **Or type a model name**. For Google Gemini it picks `gemini-flash-latest` for you, which always points to Google's newest Flash model. Each provider keeps its own key, so you can switch back and forth. Some providers don't allow calls straight from a web page; if one refuses, the page says so, and you can pick another. The character's personality and tutoring rules are the same whichever AI you use, but how well they're followed depends on the model.
+For every provider except Anthropic, paste the key and the page loads the model list by itself (or tap **Load models**). Pick a model in the list, or type one in **Or type a model name**. For Google Gemini it picks `gemini-flash-latest` for you, which always points to Google's newest Flash model. Some Gemini models have no free use on a free key; if the page says the key has no quota for a model, switch back to `gemini-flash-latest`. Each provider keeps its own key, so you can switch back and forth. Some providers don't allow calls straight from a web page; if one refuses, the page says so, and you can pick another. The character's personality and tutoring rules are the same whichever AI you use, but how well they're followed depends on the model.
 
 ## Natural voices
 
@@ -127,6 +127,7 @@ All characters are original designs. Don't add copies of characters from films, 
 
 ## Changes
 
+- Dec 30, 2026: when the AI refuses a request, the page now says why (for example, no free quota for that model) and shows the provider's own message under the chat box. The recommended model is listed first.
 - Dec 30, 2026: the model list is now a normal pick list that loads by itself after you paste a key (the old one didn't show on iPhone), and Gemini starts on `gemini-flash-latest`.
 - Dec 30, 2026: Kokoro now loads from its own worker file, falls back to the page if needed, and shows a clear reason with details when it can't load.
 - Dec 30, 2026: add Kokoro, a free natural English voice that runs in the browser, with a voice for each character and lip sync.
