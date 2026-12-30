@@ -55,6 +55,7 @@ Settings → Accessibility → Read & Speak (on older iOS: Spoken Content) → V
 
 - **Download:** the first time, it downloads about 115 MB (the 92 MB voice model plus the engine). After that it is saved in the browser and loads quickly. Use Wi-Fi for the first time.
 - **Speed on iPhone:** each sentence is made on your phone, so there can be a short pause before the character starts talking, longer on older phones. GitHub Pages can't turn on the browser's fastest multi-core mode, so it runs on one core. If it is too slow or the page reloads, switch back to another voice type.
+- **If it won't load:** the page now says why, and shows a **Details** line under the voice list. Common fixes: use Wi-Fi, turn off content blockers (or Private Relay) for this site, update iOS, and close other tabs to free memory. Send the Details line when asking for help.
 - **Voices:** Tuki am_puck, Bo af_nicole, Kai am_michael, Mia af_heart, Blaze am_fenrir, Yumi af_bella, Beep bm_george, Miso bf_emma. You can pick another in the voice list.
 
 **3. Google natural voice (Chirp 3 HD).** Sounds close to a real person, in Vietnamese and English, with a different voice for each character. You need a Google Cloud API key:
@@ -88,7 +89,7 @@ Claude Opus 5.6 needs your Console organization to use standard 30-day data rete
 - **Brain (Claude):** the official Anthropic TypeScript SDK (`@anthropic-ai/sdk` 1.20.0), loaded in the browser from esm.sh (jsDelivr as backup). Each turn sends the character's system prompt, your study material and the whole conversation (last 60 turns) with streaming on. Opus and Sonnet requests turn on the API's server-side fallback, so a declined request can be answered by another model.
 - **Voice out:** the phone's own voices, or Google's natural voices if you add a key. The character starts speaking each sentence while the rest of the reply is still arriving. With Google voices, the mouth follows the loudness of the real audio.
 - **Voice in:** the browser's speech recognition (Safari on iPhone, Chrome, Edge). Where it isn't available, type, or use the mic on your phone's keyboard.
-- **Kokoro voice:** kokoro-js 1.2.1 (jsDelivr) in a Web Worker, with the 8-bit model from Hugging Face (`onnx-community/Kokoro-82M-v1.0-ONNX`).
+- **Kokoro voice:** kokoro-js 1.2.1 (jsDelivr) in a Web Worker (`kokoro-worker.js`, falls back to the page itself if the browser can't start it), with the 8-bit model from Hugging Face (`onnx-community/Kokoro-82M-v1.0-ONNX`).
 - **3D faces:** three.js 0.158.0 from jsDelivr. If 3D can't run, the page falls back to flat 2D faces.
 - **Study files:** `.txt` and `.md` are read directly; PDFs are read with pdf.js 3.11.174 from cdnjs. Scanned PDFs without real text can't be read.
 
@@ -126,6 +127,7 @@ All characters are original designs. Don't add copies of characters from films, 
 
 ## Changes
 
+- Dec 30, 2026: Kokoro now loads from its own worker file, falls back to the page if needed, and shows a clear reason with details when it can't load.
 - Dec 30, 2026: add Kokoro, a free natural English voice that runs in the browser, with a voice for each character and lip sync.
 - Dec 30, 2026: choose the AI provider (Anthropic, OpenAI, Google Gemini, OpenRouter, Groq, DeepSeek or any OpenAI-compatible API), each with its own key and model list. Also fixed the last sentence of a reply sometimes not being spoken.
 - Dec 30, 2026: clearer, more natural voices. The page picks the best phone voice per character, with gentler pitch, a voice picker and test button, and optional Google natural voices (Chirp 3 HD) with lip sync from the audio.
@@ -135,6 +137,7 @@ All characters are original designs. Don't add copies of characters from films, 
 
 ```
 index.html        the whole app
+kokoro-worker.js  runs the Kokoro voice in the background
 proxy/worker.js   optional Cloudflare Worker proxy
 README.md         this file
 CLAUDE.md         notes for Claude when you ask it to work on this repo

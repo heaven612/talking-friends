@@ -525,39 +525,71 @@ function audioInit(){
 function gVoice(text,c){const lc=speechLang(text)==='vi'?'vi-VN':'en-US',v=CHIRP.some(x=>x[0]===VOICES.google[c.id])?VOICES.google[c.id]:c.gv;return{languageCode:lc,name:lc+'-Chirp3-HD-'+v}}
 const KOKORO_URL='https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js';
 const KOKORO=[['af_heart','female, warm'],['af_bella','female, bright'],['af_nicole','female, soft'],['af_sarah','female'],['af_kore','female'],['af_aoede','female'],['bf_emma','female, British'],['bf_isabella','female, British'],['am_puck','male, playful'],['am_michael','male'],['am_fenrir','male, strong'],['bm_george','male, British'],['bm_fable','male, British']];
-let kWorker=null,kReady=null,kSeq=0;const kWait=new Map(),kFiles={};
+let kWorker=null,kReady=null,kSeq=0,kMode='',kMain=null;const kWait=new Map(),kFiles={};
 function kProgress(m){
  if(m.file&&m.total)kFiles[m.file]=[m.loaded||0,m.total];
  let a=0,b=0;for(const [x,y] of Object.values(kFiles)){a+=x;b+=y}
  if(b>1e6)$('hint').textContent=`Loading Kokoro voice: ${Math.round(a/1e6)} of ${Math.round(b/1e6)} MB (only the first time)`;
 }
+const kErr=(msg,stage)=>Object.assign(new Error(String(msg||'unknown error')),{stage,kokoro:true});
+function kFriendly(e){
+ const m=String(e&&e.message||'');
+ if(/memory|RangeError|allocat/i.test(m))return 'the phone ran out of memory for it';
+ if(/timed out/i.test(m))return 'it took too long to load';
+ if(/fetch|network|load failed|access control|cors|404|403/i.test(m))return "its files couldn't download. Check Wi-Fi, and turn off content blockers for this site";
+ if(/simd|webassembly|wasm|module|import|worker/i.test(m))return "this browser couldn't start it. Updating iOS may help";
+ return 'something went wrong in the browser';
+}
+function kShowError(e){
+ $('hint').textContent=`Kokoro voice couldn't load: ${kFriendly(e)}. I'm using the phone voice for now.`;
+ if($('voiceNote'))$('voiceNote').textContent='Details: '+(e&&e.stage||'load')+': '+String(e&&e.message||'').slice(0,160);
+}
+function kStartWorker(){
+ return new Promise((ok,no)=>{
+  let w,alive=false,last=Date.now(),done=false;
+  const fin=(f,v)=>{if(done)return;done=true;clearInterval(dog);f(v)};
+  const dog=setInterval(()=>{if(Date.now()-last>120000)fin(no,kErr('timed out',alive?'model':'start'))},5000);
+  try{w=new Worker('kokoro-worker.js',{type:'module'})}catch(e){return fin(no,kErr(e.message||e,'start'))}
+  kWorker=w;
+  w.onmessage=e=>{const m=e.data||{};last=Date.now();
+   if(m.type==='alive'){alive=true;return}
+   if(m.type==='progress'){kProgress(m);return}
+   if(m.type==='fatal'){const er=kErr(m.error,m.stage);for(const x of kWait.values())x.no(er);kWait.clear();fin(no,er);return}
+   const x=kWait.get(m.id);if(x){kWait.delete(m.id);m.ok?x.ok(m):x.no(kErr(m.error,m.stage))}};
+  w.onerror=e=>{try{e.preventDefault()}catch{}const er=kErr(e&&e.message||'worker failed to start',alive?'engine':'start');for(const x of kWait.values())x.no(er);kWait.clear();fin(no,er)};
+  kCall({type:'load'}).then(r=>fin(ok,r),er=>fin(no,er));
+ });
+}
+async function kStartMain(){
+ let stage='engine';
+ try{
+  const mod=await import(KOKORO_URL);stage='model';
+  kMain=await mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'wasm',progress_callback:p=>{if(p&&p.status==='progress')kProgress(p)}});
+ }catch(e){throw kErr(e&&e.message||e,stage)}
+}
 function kokoroInit(){
  if(kReady)return kReady;
- const code=`import {KokoroTTS} from '${KOKORO_URL}';
-let tts=null,q=Promise.resolve();
-async function handle(d){
- try{
-  if(!tts)tts=await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'wasm',progress_callback:p=>{if(p&&p.status==='progress')self.postMessage({type:'progress',file:p.file,loaded:p.loaded,total:p.total})}});
-  if(d.type==='load'){self.postMessage({id:d.id,ok:true});return}
-  const a=await tts.generate(d.text,{voice:d.voice,speed:d.speed});
-  const pcm=new Float32Array(a.audio);
-  self.postMessage({id:d.id,ok:true,audio:pcm,rate:a.sampling_rate},[pcm.buffer]);
- }catch(err){self.postMessage({id:d.id,ok:false,error:String(err&&err.message||err)})}
-}
-self.onmessage=e=>{q=q.then(()=>handle(e.data))};`;
- try{kWorker=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})),{type:'module'})}
- catch(e){kReady=Promise.reject(e);kReady.catch(()=>{});return kReady}
- kWorker.onmessage=e=>{const m=e.data;if(m.type==='progress'){kProgress(m);return}const w=kWait.get(m.id);if(w){kWait.delete(m.id);m.ok?w.ok(m):w.no(new Error(m.error))}};
- kWorker.onerror=e=>{for(const w of kWait.values())w.no(new Error('kokoro worker'));kWait.clear();kWorker=null;kReady=null};
- kReady=kCall({type:'load'}).then(r=>{if(/Kokoro/.test($('hint').textContent))$('hint').textContent='';return r});
- kReady.catch(()=>{kReady=null;try{kWorker&&kWorker.terminate()}catch{}kWorker=null});
+ kReady=(async()=>{
+  try{await kStartWorker();kMode='worker'}
+  catch(e){
+   try{kWorker&&kWorker.terminate()}catch{}kWorker=null;
+   if(e.stage==='model')throw e;
+   await kStartMain();kMode='main';
+  }
+  if(/Kokoro/.test($('hint').textContent))$('hint').textContent='';
+ })();
+ kReady.catch(e=>{kReady=null;kShowError(e)});
  return kReady;
 }
-function kCall(msg){return new Promise((ok,no)=>{const id=++kSeq;kWait.set(id,{ok,no});kWorker.postMessage({...msg,id})})}
+function kCall(msg){return new Promise((ok,no)=>{if(!kWorker)return no(kErr('worker stopped','voice'));const id=++kSeq;kWait.set(id,{ok,no});kWorker.postMessage({...msg,id})})}
+async function kGen(text,voice,speed){
+ if(kMode==='main'){try{const a=await kMain.generate(text,{voice,speed});return{audio:new Float32Array(a.audio),rate:a.sampling_rate}}catch(e){throw kErr(e&&e.message||e,'voice')}}
+ return await kCall({type:'gen',text,voice,speed});
+}
 async function kokoroBuf(text,c){
  await kokoroInit();
  const v=KOKORO.some(x=>x[0]===VOICES.kokoro[c.id])?VOICES.kokoro[c.id]:c.kv;
- const m=await kCall({type:'gen',text,voice:v,speed:c.rate});
+ const m=await kGen(text,v,c.rate);
  const ctx=audioInit();if(!ctx)throw new Error('no audio');
  const buf=ctx.createBuffer(1,m.audio.length,m.rate);buf.copyToChannel(m.audio,0);return buf;
 }
@@ -581,7 +613,7 @@ function gPlay(buf,gen){
 }
 function gFail(e){
  if(e&&e.skip)return;
- if(GV.engine==='kokoro'){if(!gWarned){gWarned=true;setTimeout(()=>{gWarned=false},30000);$('hint').textContent="Kokoro voice couldn't run here, so I'm using the phone voice."}return}
+ if(GV.engine==='kokoro'){if(!gWarned){gWarned=true;setTimeout(()=>{gWarned=false},30000);kShowError(e)}return}
  if(gWarned)return;gWarned=true;setTimeout(()=>{gWarned=false},30000);
  $('hint').textContent=(e&&(e.status===401||e.status===403))?"Google voice didn't accept the key, so I'm using the phone voice. Check the key in settings.":"Google voice didn't answer, so I'm using the phone voice for now.";
 }
@@ -1144,7 +1176,7 @@ $('file').addEventListener('change',async e=>{
  }catch{$('fileNote').textContent="I couldn't read that file. Try a .txt or .pdf, or paste the text in."}
 });
 for(const id of ['apiKey','remember','model','effort','proxy','lang','gkey'])$(id).addEventListener('change',saveApi);
-$('engine').addEventListener('change',()=>{saveApi();fillVoices();if(GV.engine==='kokoro'){unlock();kokoroInit().catch(()=>{$('hint').textContent="Kokoro voice couldn't load here, so I'll use the phone voice."})}});
+$('engine').addEventListener('change',()=>{saveApi();fillVoices();if(GV.engine==='kokoro'){unlock();kokoroInit().catch(()=>{})}});
 for(const id of ['base','omodel'])$(id).addEventListener('change',saveApi);
 $('provider').addEventListener('change',()=>{saveApi();API.provider=$('provider').value;API.key=API.keys[API.provider]||'';showProvider();saveApi()});
 $('loadModels').onclick=async()=>{
