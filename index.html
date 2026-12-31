@@ -207,6 +207,7 @@ body.nomic #mic{display:none}
    <button class="btn" id="clearStudy" type="button">Clear material</button>
    <button class="btn" id="newChat" type="button">New chat</button>
    <button class="btn" id="closeSheet" type="button">Close</button>
+   <p class="note" id="ver">Version: Dec 31, 2026, 20:00 (3D people)</p>
   </div>
  </div>
 </div>
@@ -1521,6 +1522,7 @@ function start(data){
  if(!API.key&&!(isClaude()&&API.proxy))$('say').textContent=`Hi, I'm ${ch.name}! Tap the book button and add an AI API key, then we can talk.`;
  requestAnimationFrame(frame);
  start3D();
+ setTimeout(()=>{if(!$('hint').textContent)$('hint').textContent='New: Linh, Minh, Mai and Hana are realistic 3D people at the start of the row.'},1200);
  if(GV.engine==='piper')setTimeout(pPreload,1500);
  if(API.ear==='tinyasr')setTimeout(tPreload,4000);
  if(PIPER_SWITCHED){try{store.set('ctf-api',{...(store.get('ctf-api')||{}),engine:'piper',piperOffered:true})}catch{}setTimeout(()=>{if(!$('hint').textContent)$('hint').textContent='I now speak with the free Piper voice. You can change it under Voice in settings.'},2500)}
