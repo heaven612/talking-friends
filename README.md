@@ -79,7 +79,7 @@ Default Google voice for each character: Tuki Puck, Bo Leda, Kai Fenrir, Mia Aoe
 
 ## Realistic 3D people (TalkingHead)
 
-Next to the 8 cartoon friends, the picker has four realistic 3D people, marked **3D**: Linh, Minh, Mai and Hana. They use [TalkingHead](https://github.com/met4citizen/TalkingHead) (MIT), which shows a full 3D person with blinking, head movement and facial expressions. The cartoon friends are still there; tap one to go back.
+The picker starts with four realistic 3D people, marked **3D**: Linh, Minh, Mai and Hana, followed by the 8 cartoon friends. The page opens on Linh the first time after this update. They use [TalkingHead](https://github.com/met4citizen/TalkingHead) (MIT), which shows a full 3D person with blinking, head movement and facial expressions. The cartoon friends are still there; tap one to go back.
 
 - **Lip sync:** TalkingHead has no Vietnamese lip sync, so the page makes the mouth shapes itself from the letters of each sentence, spread over the parts of the voice audio where there is sound. This works with Piper, Kokoro and Google voices, in Vietnamese and English. With the phone's own voice the mouth just opens and closes while it talks.
 - **Download:** each person downloads once: Linh about 5 MB, Minh about 12 MB, Mai about 14 MB, Hana about 37 MB, plus the 3D engine.
@@ -149,6 +149,7 @@ All characters are original designs. Don't add copies of characters from films, 
 
 ## Changes
 
+- Dec 31, 2026: the realistic 3D people now come first in the picker, and the page opens on Linh once.
 - Dec 31, 2026: add four realistic 3D people (Linh, Minh, Mai, Hana) with TalkingHead, with mouth shapes made from the voice audio, in Vietnamese and English. The cartoon friends stay.
 - Dec 31, 2026: add TinyASR on-device listening (Vietnamese and English) for the mic, and Piper natural voices in Vietnamese and English, which are now the default voice. Third-party licenses are listed in THIRD_PARTY.md.
 - Dec 31, 2026: when the voice starts more than 1.5 seconds after the text, the page shows how long it took and which voice type was used, so the slow step is easy to spot. Kokoro now speaks in shorter phrases so it can start sooner.

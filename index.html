@@ -305,7 +305,7 @@ const REAL=[
   hello:"Hello, I'm Hana. What would you like to explore together?",
   real:{url:'avatars/mpfb.glb',body:'F',lic:'MPFB avatar from the TalkingHead project, CC0 (free for any use)',mb:37,baseline:{headRotateX:-0.01,eyeBlinkLeft:0.05,eyeBlinkRight:0.05}}},
 ];
-C.push(...REAL);
+C.unshift(...REAL);
 for(const ch of C){ch.eye={...eyeBase,...ch.eye};ch.mouth={fill:'#5a1f2b',stroke:INK,tongue:true,...ch.mouth}}
 
 const MOODS={happy:{s:12,l:0,t:0,q:1},excited:{s:16,l:6,t:0,q:.82},curious:{s:4,l:6,t:-2,q:1.05},calm:{s:7,l:0,t:0,q:.92},sad:{s:-7,l:2,t:-7,q:.9},surprised:{s:0,l:11,t:0,q:1.18},thinking:{s:3,l:4,t:2,q:1}};
@@ -1347,7 +1347,7 @@ function mount3D(){
 async function start3D(){
  try{await loadScript(THREE_URL)}catch{return}
  G3=init3D();if(!G3)return;
- try{thumbs3D();build3D(ch.real?C[0]:ch);if(!ch.real)mount3D();document.body.classList.add('is3d')}
+ try{thumbs3D();build3D(ch.real?C.find(x=>!x.real):ch);if(!ch.real)mount3D();document.body.classList.add('is3d')}
  catch(err){try{G3.canvas.remove()}catch{}G3=null;if(R.all){R.all.style.display='';R.sh&&(R.sh.style.display='')}}
 }
 
@@ -1513,7 +1513,7 @@ function start(data){
  S.muted=!!p.muted;loadApi();
  const m=store.get('ctf-mat');if(m&&typeof m.text==='string')S.mat={title:String(m.title||''),text:m.text};
  if(data&&data.hist){S.hist=data.hist||{};if(data.mat)S.mat=data.mat;if(data.cur)S.cur=data.cur}
- else S.cur=store.get('ctf-cur')||'tuki';
+ else{S.cur=store.get('ctf-cur')||'linh';if(!store.get('ctf-real-shown')){S.cur='linh';store.set('ctf-real-shown',1)}}
  ch=C.find(x=>x.id===S.cur)||C[0];
  renderPicker();pickChar(ch.id,true);applyStudy();
  if(S.muted){S.muted=false;$('muteBtn').click()}
