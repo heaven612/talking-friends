@@ -207,7 +207,7 @@ body.nomic #mic{display:none}
    <button class="btn" id="clearStudy" type="button">Clear material</button>
    <button class="btn" id="newChat" type="button">New chat</button>
    <button class="btn" id="closeSheet" type="button">Close</button>
-   <p class="note" id="ver">Version: Dec 31, 2026, 20:00 (3D people)</p>
+   <p class="note" id="ver">Version: Dec 31, 2026, 21:40 (3D people fix)</p>
   </div>
  </div>
 </div>
@@ -739,14 +739,15 @@ async function thShow(c){
    }
    if(ch.id!==want)return;
    $('hint').textContent=`Loading ${c.name} (about ${c.real.mb} MB the first time)…`;
-   await thHead.showAvatar({url:c.real.url,body:c.real.body,avatarMood:'happy',lipsyncLang:'en',baseline:c.real.baseline||{},retarget:c.real.retarget||null},ev=>{if(ev&&ev.lengthComputable&&ch.id===want)$('hint').textContent=`Loading ${c.name}: ${Math.round(ev.loaded/1e6)} of ${Math.round(ev.total/1e6)} MB (only the first time)`});
+   const av={url:c.real.url,body:c.real.body,avatarMood:'happy',lipsyncLang:'en',baseline:c.real.baseline||{}};if(c.real.retarget)av.retarget=c.real.retarget;
+   await thHead.showAvatar(av,ev=>{if(ev&&ev.lengthComputable&&ch.id===want)$('hint').textContent=`Loading ${c.name}: ${Math.round(ev.loaded/1e6)} of ${Math.round(ev.total/1e6)} MB (only the first time)`});
    if(ch.id!==want)return;
    try{thHead.start()}catch{}
    thFor=want;if(/Loading /.test($('hint').textContent))$('hint').textContent='';
    setMood(mood);
   }catch(e){
    const m=String(e&&e.message||e);
-   thFail=/webgl|context/i.test(m)?"This phone's browser can't show the 3D people (it needs WebGL 2). The cartoon friends still work.":`I couldn't load ${c.name}: ${/fetch|network|load|404|403/i.test(m)?'the 3D file did not download, so check the internet':'something went wrong in the browser'}. The cartoon friends still work.`;
+   thFail=/webgl|context/i.test(m)?"This phone's browser can't show the 3D people (it needs WebGL 2). The cartoon friends still work.":`I couldn't load ${c.name}: ${/fetch|network|load|404|403/i.test(m)?'the 3D file did not download, so check the internet':'something went wrong in the browser ('+m.slice(0,90)+')'}. The cartoon friends still work.`;
    if(ch.id===want)$('hint').textContent=thFail;
    if($('voiceNote'))$('voiceNote').textContent='3D details: '+m.slice(0,160);
    setTimeout(()=>{thFail=null},60000);
