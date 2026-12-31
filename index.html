@@ -37,6 +37,10 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 #stage{width:min(92vw,400px,calc(100dvh - 380px));min-width:170px;aspect-ratio:1;border:0;background:none;padding:0;touch-action:manipulation}
 #stage svg{width:100%;height:100%;overflow:visible;display:block}
 #stage{position:relative}
+#th{position:absolute;inset:0;border-radius:24px;overflow:hidden}
+.th .ini{display:flex;width:100%;height:100%;align-items:center;justify-content:center;font:700 22px/1 system-ui;color:#fff;text-shadow:0 1px 2px #0005}
+.th .tag3d{position:absolute;right:2px;bottom:2px;font:700 9px/1 system-ui;background:#fff;color:#333;border-radius:6px;padding:2px 3px}
+.ch .th{position:relative}
 #gl{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .ch .th img{width:100%;height:100%;display:block;object-fit:cover}
 .ring{fill:none;stroke:#fff;stroke-width:5;opacity:0;transform-box:fill-box;transform-origin:center}
@@ -207,6 +211,9 @@ body.nomic #mic{display:none}
  </div>
 </div>
 
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/","talkinghead":"https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.8.2/modules/talkinghead.mjs"}}
+</script>
 <script>
 {
 /* ---------- characters (all original) ---------- */
@@ -275,6 +282,30 @@ const C=[
  front:`<path d="M140 190h20l-10 11z" fill="#ff7b93" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M100 204L54 196M100 214L54 218M200 204L246 196M200 214L246 218" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
  eye:{dx:42,y:160,rx:20,ry:24,ir:16,iris:'#a3c93a',pr:10,slit:true,hl:1},mouth:{y:214,w:15}}
 ];
+
+const REAL=[
+ {id:'linh',name:'Linh',c:'#e9a77b',rate:1.0,pitch:1.05,g:'f',gv:'Aoede',kv:'af_heart',pe:'en_US-hfc_female-medium',pv:'vi_VN-vais1000-medium',pp:1.0,ppv:1.0,
+  persona:'You are Linh, a cheerful university student who tutors younger students. You are warm, patient and practical, you love languages and science, and you explain things with everyday examples.',
+  hello:"Hi, I'm Linh! What shall we learn or talk about today?",
+  real:{url:'https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@v1.8.2/avatars/brunette.glb',body:'F',lic:'Ready Player Me sample avatar, CC BY-NC 4.0 (non-commercial use only)',mb:5}},
+ {id:'minh',name:'Minh',c:'#7aa6d8',rate:.98,pitch:.95,g:'m',gv:'Fenrir',kv:'am_michael',pe:'en_US-hfc_male-medium',pv:'vi_VN-vais1000-medium',pp:1.0,ppv:.88,
+  persona:'You are Minh, a calm, friendly teacher in his thirties. You are clear and encouraging, you like history, maths and good stories, and you check that the learner really understands.',
+  hello:"Hello, I'm Minh. What would you like to work on today?",
+  real:{url:'https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@v1.8.2/avatars/avatarsdk.glb',body:'M',lic:'AvatarSDK sample avatar from the TalkingHead project, non-commercial use only',mb:12,
+   retarget:{Neck:{z:-0.01,rx:-0.15},Neck1:{z:-0.01,rx:-0.15},Neck2:{z:-0.01,rx:-0.15},LeftShoulder:{rz:-0.3},RightShoulder:{rz:0.3},scaleToEyesLevel:1.0,origin:{y:-0.1}},
+   baseline:{headRotateX:-0.04,eyeBlinkLeft:0.05,eyeBlinkRight:0.05}}},
+ {id:'mai',name:'Mai',c:'#c98fb0',rate:1.02,pitch:1.05,g:'f',gv:'Zephyr',kv:'af_bella',pe:'en_US-hfc_female-medium',pv:'vi_VN-vais1000-medium',pp:1.04,ppv:1.03,
+  persona:'You are Mai, an upbeat young designer who loves art, music and travel. You are curious, chatty and kind, and you make learning feel like a fun conversation.',
+  hello:"Hey, I'm Mai! Tell me what's on your mind.",
+  real:{url:'https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@v1.8.2/avatars/avaturn.glb',body:'F',lic:'Avaturn sample avatar from the TalkingHead project, non-commercial use only',mb:14,
+   retarget:{Hips:{y:0.03},Spine:{y:0.02},Spine1:{y:0.02,z:0.01},Spine2:{y:0.02,z:0.01},Neck:{z:0.02,y:0.01},Head:{z:0.02},LeftShoulder:{rx:-0.5},RightShoulder:{rx:-0.5},scaleToHipsLevel:1.0},
+   baseline:{headRotateX:-0.05,eyeBlinkLeft:0.15,eyeBlinkRight:0.15}}},
+ {id:'hana',name:'Hana',c:'#8fc9a8',rate:1.0,pitch:1.0,g:'f',gv:'Leda',kv:'af_nicole',pe:'en_US-hfc_female-medium',pv:'vi_VN-vais1000-medium',pp:.98,ppv:.97,
+  persona:'You are Hana, a gentle, thoughtful librarian who loves books, nature and quiet puzzles. You speak softly, explain step by step and celebrate small wins.',
+  hello:"Hello, I'm Hana. What would you like to explore together?",
+  real:{url:'avatars/mpfb.glb',body:'F',lic:'MPFB avatar from the TalkingHead project, CC0 (free for any use)',mb:37,baseline:{headRotateX:-0.01,eyeBlinkLeft:0.05,eyeBlinkRight:0.05}}},
+];
+C.push(...REAL);
 for(const ch of C){ch.eye={...eyeBase,...ch.eye};ch.mouth={fill:'#5a1f2b',stroke:INK,tongue:true,...ch.mouth}}
 
 const MOODS={happy:{s:12,l:0,t:0,q:1},excited:{s:16,l:6,t:0,q:.82},curious:{s:4,l:6,t:-2,q:1.05},calm:{s:7,l:0,t:0,q:.92},sad:{s:-7,l:2,t:-7,q:.9},surprised:{s:0,l:11,t:0,q:1.18},thinking:{s:3,l:4,t:2,q:1}};
@@ -337,7 +368,7 @@ let srBroken=false,rec=null,listenVia=null,heard='',partial='';
 const MAX_MAT=60000,MAX_TURNS=60;
 function systemPrompt(){
  const m=S.mat,study=m.text.trim().length>0;
- let p=`You are ${ch.name}, an original cartoon character on a voice-chat web page. ${ch.persona}
+ let p=`You are ${ch.name}, ${ch.real?'a friendly, realistic 3D person':'an original cartoon character'} on a voice-chat web page. ${ch.persona}
 
 You are talking face to face, out loud, with one person. Everything you write is read aloud by a text-to-speech voice while your cartoon face moves its mouth, so write only the words you would actually say.
 
@@ -691,6 +722,89 @@ async function piperBuf(text,c){
  const ctx=audioInit();if(!ctx)throw new Error('no audio');
  const buf=ctx.createBuffer(1,m.audio.length,Math.round(m.rate*pitch));buf.copyToChannel(m.audio,0);return buf;
 }
+/* ---------- realistic people (TalkingHead) ---------- */
+let TH=null,thHead=null,thFor=null,thBusy=null,thStop=null,thEl=null,thFail=null;
+function thNode(){if(!thEl){thEl=document.createElement('div');thEl.id='th'}return thEl}
+function thHide(){if(thHead){try{thHead.stop()}catch{}}thFor=null}
+async function thShow(c){
+ if(thFail){$('hint').textContent=thFail;return}
+ const want=c.id;
+ const go=async()=>{
+  try{
+   if(!TH)TH=window.__TalkingHead||(await import('talkinghead')).TalkingHead;
+   if(!thHead){
+    const dpr=window.devicePixelRatio||1;
+    thHead=new TH(thNode(),{lipsyncModules:[],cameraView:'upper',cameraRotateEnable:false,modelFPS:30,modelPixelRatio:Math.min(2,dpr)/dpr,audioCtx:audioInit()||null,mixerGainSpeech:3,avatarMood:'happy',avatarIdleEyeContact:.5,avatarSpeakingEyeContact:.7});
+   }
+   if(ch.id!==want)return;
+   $('hint').textContent=`Loading ${c.name} (about ${c.real.mb} MB the first time)…`;
+   await thHead.showAvatar({url:c.real.url,body:c.real.body,avatarMood:'happy',lipsyncLang:'en',baseline:c.real.baseline||{},retarget:c.real.retarget||null},ev=>{if(ev&&ev.lengthComputable&&ch.id===want)$('hint').textContent=`Loading ${c.name}: ${Math.round(ev.loaded/1e6)} of ${Math.round(ev.total/1e6)} MB (only the first time)`});
+   if(ch.id!==want)return;
+   try{thHead.start()}catch{}
+   thFor=want;if(/Loading /.test($('hint').textContent))$('hint').textContent='';
+   setMood(mood);
+  }catch(e){
+   const m=String(e&&e.message||e);
+   thFail=/webgl|context/i.test(m)?"This phone's browser can't show the 3D people (it needs WebGL 2). The cartoon friends still work.":`I couldn't load ${c.name}: ${/fetch|network|load|404|403/i.test(m)?'the 3D file did not download, so check the internet':'something went wrong in the browser'}. The cartoon friends still work.`;
+   if(ch.id===want)$('hint').textContent=thFail;
+   if($('voiceNote'))$('voiceNote').textContent='3D details: '+m.slice(0,160);
+   setTimeout(()=>{thFail=null},60000);
+  }
+ };
+ thBusy=(thBusy||Promise.resolve()).then(go,go);return thBusy;
+}
+// mouth shapes from the sentence's letters, spread over the parts of the audio where there is sound
+function thLetters(text){
+ const t=text.toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const out=[];
+ for(let i=0;i<t.length;i++){
+  const a=t[i],b=t.slice(i,i+2);
+  if(/^(ph)$/.test(b)){out.push(['FF',1]);i++;continue}
+  if(b==='th'){out.push(['TH',1]);i++;continue}
+  if(/^(ch|tr|sh|gi)$/.test(b)){out.push(['CH',1]);i++;continue}
+  if(/^(kh|gh|ng|ck|qu)$/.test(b)){out.push(['kk',1]);i++;continue}
+  if(b==='nh'){out.push(['nn',1]);i++;continue}
+  const v={a:'aa',e:'E',i:'I',y:'I',o:'O',u:'U',w:'U',b:'PP',p:'PP',m:'PP',f:'FF',v:'FF',d:'DD',t:'DD',l:'nn',n:'nn',c:'kk',k:'kk',g:'kk',q:'kk',s:'SS',x:'SS',z:'SS',r:'RR',j:'CH'}[a];
+  if(v)out.push([v,'aeiouyw'.includes(a)?2:1]);
+ }
+ return out;
+}
+function thVisemes(buf,text){
+ const d=buf.getChannelData(0),sr=buf.sampleRate,hop=Math.max(1,Math.round(sr*0.02)),env=[];
+ let mx=1e-4;
+ for(let i=0;i<d.length;i+=hop){let q=0,n=0;const e=Math.min(d.length,i+hop);for(let k=i;k<e;k+=2){q+=d[k]*d[k];n++}const r=Math.sqrt(q/(n||1));env.push(r);if(r>mx)mx=r}
+ const on=[];for(let i=0;i<env.length;i++)if(env[i]>mx*0.12)on.push(i);
+ const L=thLetters(text),W=L.reduce((a,x)=>a+x[1],0),visemes=[],vtimes=[],vdurations=[];
+ if(!on.length||!W)return {visemes,vtimes,vdurations};
+ let acc=0;
+ for(const [v,w] of L){
+  const a=Math.floor(acc/W*on.length),b=Math.max(a+1,Math.floor((acc+w)/W*on.length));acc+=w;
+  const f0=on[Math.min(a,on.length-1)],f1=on[Math.min(b,on.length)-1]+1;
+  visemes.push(v);vtimes.push(f0*20);vdurations.push(Math.max(40,(f1-f0)*20));
+ }
+ return {visemes,vtimes,vdurations};
+}
+function thSpeak(buf,gen,text){
+ return new Promise(res=>{
+  if(gen!==gGen)return res();
+  const ms=buf.duration*1000,v=thVisemes(buf,text);
+  let done=false,to=0;
+  const fin=()=>{if(done)return;done=true;clearTimeout(to);speaking=false;if(thStop===stop)thStop=null;res()};
+  const stop=()=>{try{thHead.stopSpeaking()}catch{}fin()};
+  thStop=stop;speaking=true;markSpeech();
+  try{thHead.speakAudio({audio:buf,words:[],wtimes:[],wdurations:[],visemes:v.visemes,vtimes:v.vtimes,vdurations:v.vdurations,markers:[fin],mtimes:[Math.max(0,ms-30)]},{isRaw:true})}
+  catch(e){fin();return}
+  to=setTimeout(fin,ms+1500);
+ });
+}
+// the phone voice gives no audio to look at, so the mouth simply moves while it talks
+let thJaw=0;
+function thFrame(t){
+ if(!thHead||thFor!==ch.id||!thHead.mtAvatar||!thHead.mtAvatar.jawOpen)return;
+ const flap=mode==='talking'&&speaking&&!thHead.isSpeaking;
+ const want=flap?(0.25+0.2*Math.sin(t/70)+0.1*Math.sin(t/23)):0;
+ if(flap||thJaw){thJaw=flap?want:0;Object.assign(thHead.mtAvatar.jawOpen,{realtime:flap?Math.max(0,want):null,needsUpdate:true})}
+}
 async function gFetch(text,c){
  if(GV.engine==='piper')return await piperBuf(text,c);
  if(GV.engine==='kokoro'){if(speechLang(text)==='vi')throw Object.assign(new Error('vi'),{skip:true});return await kokoroBuf(text,c)}
@@ -702,7 +816,8 @@ async function gFetch(text,c){
  const ctx=audioInit();if(!ctx)throw new Error('no audio');
  return await new Promise((ok,no)=>ctx.decodeAudioData(u8.buffer,ok,no));
 }
-function gPlay(buf,gen){
+function gPlay(buf,gen,text){
+ if(ch.real&&thHead&&thFor===ch.id)return thSpeak(buf,gen,text||'');
  return new Promise(res=>{
   if(gen!==gGen)return res();
   const src=actx.createBufferSource();src.buffer=buf;src.connect(analyser);gSrc=src;speaking=true;
@@ -724,11 +839,11 @@ function gSay(text,c=ch){
   let buf;
   try{buf=await f}catch(e){gFail(e);if(!window.speechSynthesis||gen!==gGen)return;
    await new Promise(res=>{const u=utter(text,c);u.onstart=()=>{speaking=true;markSpeech()};u.onboundary=()=>{pulse=1};u.onend=u.onerror=()=>{speaking=false;res()};speechSynthesis.speak(u)});return}
-  await gPlay(buf,gen);
+  await gPlay(buf,gen,text);
  });
  gChain=p.catch(()=>{});return p;
 }
-function gStop(){gGen++;gChain=Promise.resolve();try{gSrc&&gSrc.stop()}catch{}gSrc=null}
+function gStop(){gGen++;try{thStop&&thStop()}catch{}gChain=Promise.resolve();try{gSrc&&gSrc.stop()}catch{}gSrc=null}
 function gSpeakText(t){
  setMode('talking');
  const parts=t.replace(/([.!?…。！？])\s+/g,'$1\u0001').split('\u0001').map(x=>x.trim()).filter(Boolean);
@@ -964,10 +1079,10 @@ function setMode(m){
  $('status').textContent=m==='idle'&&!micAvail()?'Type below to talk to me':STATUS[m];
  $('mic').innerHTML=ICON[m];$('mic').setAttribute('aria-label',MICLBL[m]);
 }
-function setMood(m){mood=MOODS[m]?m:'calm'}
+function setMood(m){mood=MOODS[m]?m:'calm';if(ch.real&&thHead&&thFor===ch.id){try{thHead.setMood({happy:'happy',excited:'happy',sad:'sad',surprised:'happy'}[mood]||'neutral')}catch{}}}
 
 function renderPicker(){
- $('pick').innerHTML=C.map((c,i)=>`<button class="ch" type="button" data-i="${i}" aria-pressed="${c.id===ch.id}"><span class="th" style="background:${c.c}">${svgFor(c,'t'+i,false)}</span>${c.name}</button>`).join('');
+ $('pick').innerHTML=C.map((c,i)=>`<button class="ch" type="button" data-i="${i}" aria-pressed="${c.id===ch.id}"><span class="th" style="background:${c.c}">${c.real?`<span class="ini">${c.name[0]}</span><span class="tag3d">3D</span>`:svgFor(c,'t'+i,false)}</span>${c.name}</button>`).join('');
 }
 let R={};
 function pickChar(id,first){
@@ -976,10 +1091,10 @@ function pickChar(id,first){
  ch=c;S.cur=c.id;save();
  document.documentElement.style.setProperty('--c',c.c);
  $('name').textContent=c.name;
- $('stage').innerHTML=svgFor(c,'L',true);
+ if(c.real){$('stage').innerHTML='';$('stage').appendChild(thNode());thShow(c)}else{thHide();$('stage').innerHTML=svgFor(c,'L',true)}
  const q=s=>document.getElementById('L-'+s);
  R={all:q('all'),sh:q('sh'),m:[q('m0'),q('m1'),q('m2')],eL:q('eyeL'),eR:q('eyeR'),pL:q('eyeLp'),pR:q('eyeRp'),bL:q('browL'),bR:q('browR'),wig:$('stage').querySelector('.wig')};
- if(G3){try{build3D(c);mount3D()}catch{}}
+ if(G3&&!c.real){try{build3D(c);mount3D()}catch{}}
  for(const b of $('pick').children)b.setAttribute('aria-pressed',b.dataset.i==C.indexOf(c));
  const h=hist(),last=[...h].reverse().find(x=>x.role==='assistant');
  setMood('happy');setMode('idle');
@@ -995,6 +1110,7 @@ const A={open:0,smile:12,lift:0,tilt:0,q:1,lx:0,ly:0,tx:0,ty:0,syl:0,nextSyl:0,n
 addEventListener('pointermove',e=>{const r=$('stage').getBoundingClientRect();if(!r.width)return;A.px=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.7)));A.py=Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/(r.height*.7)));A.pAt=performance.now()},{passive:true});
 function frame(t){
  requestAnimationFrame(frame);
+ if(ch.real){thFrame(t);return}
  if(!R.all&&!(G3&&G3.P))return;
  const M=MOODS[mood]||MOODS.calm;
  let target=0;
@@ -1216,7 +1332,7 @@ function size3D(px,thumb){
 }
 function thumbs3D(){
  const imgs=[];
- for(const c of C){build3D(c);size3D(128,true);G3.renderer.render(G3.scene,G3.camera);imgs.push(G3.canvas.toDataURL('image/png'))}
+ for(const c of C){if(c.real){imgs.push('');continue}build3D(c);size3D(128,true);G3.renderer.render(G3.scene,G3.camera);imgs.push(G3.canvas.toDataURL('image/png'))}
  [...$('pick').children].forEach((b,i)=>{const th=b.querySelector('.th');if(th&&imgs[i]&&imgs[i].length>2000){th.innerHTML='';const im=new Image();im.alt='';im.src=imgs[i];th.appendChild(im)}});
 }
 let ro3=null;
@@ -1231,7 +1347,7 @@ function mount3D(){
 async function start3D(){
  try{await loadScript(THREE_URL)}catch{return}
  G3=init3D();if(!G3)return;
- try{thumbs3D();build3D(ch);mount3D();document.body.classList.add('is3d')}
+ try{thumbs3D();build3D(ch.real?C[0]:ch);if(!ch.real)mount3D();document.body.classList.add('is3d')}
  catch(err){try{G3.canvas.remove()}catch{}G3=null;if(R.all){R.all.style.display='';R.sh&&(R.sh.style.display='')}}
 }
 

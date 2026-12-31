@@ -77,6 +77,15 @@ Cost: Google's price list (checked Dec 2026) gives the first 1 million character
 
 Default Google voice for each character: Tuki Puck, Bo Leda, Kai Fenrir, Mia Aoede, Blaze Orus, Yumi Zephyr, Beep Charon, Miso Sulafat.
 
+## Realistic 3D people (TalkingHead)
+
+Next to the 8 cartoon friends, the picker has four realistic 3D people, marked **3D**: Linh, Minh, Mai and Hana. They use [TalkingHead](https://github.com/met4citizen/TalkingHead) (MIT), which shows a full 3D person with blinking, head movement and facial expressions. The cartoon friends are still there; tap one to go back.
+
+- **Lip sync:** TalkingHead has no Vietnamese lip sync, so the page makes the mouth shapes itself from the letters of each sentence, spread over the parts of the voice audio where there is sound. This works with Piper, Kokoro and Google voices, in Vietnamese and English. With the phone's own voice the mouth just opens and closes while it talks.
+- **Download:** each person downloads once: Linh about 5 MB, Minh about 12 MB, Mai about 14 MB, Hana about 37 MB, plus the 3D engine.
+- **iPhone:** the 3D people need a recent iPhone and iOS (WebGL 2). They use more battery and memory than the cartoons. If one can't load, the page says why, and the cartoon friends still work.
+- **Avatar licenses:** Linh (Ready Player Me sample, CC BY-NC 4.0), Minh (AvatarSDK sample) and Mai (Avaturn sample) come from the TalkingHead project and are for non-commercial use only; they load from the TalkingHead project on jsDelivr and are not kept in this repo. Hana (MPFB) is CC0, free for any use, and is kept in `avatars/`. If you ever want to sell the app, make your own avatars (TalkingHead's README lists tools for that).
+
 ## Listening on your phone (TinyASR)
 
 The mic button uses [TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0) by default. It turns your speech into text on your phone itself, in Vietnamese or English, following **Language you speak** in settings. The first time you tap the mic, it downloads its model, about 37 MB, from this repo; after that it is saved in the browser. The page sends what you said when you pause for about two seconds, or when you tap ✓.
@@ -140,6 +149,7 @@ All characters are original designs. Don't add copies of characters from films, 
 
 ## Changes
 
+- Dec 31, 2026: add four realistic 3D people (Linh, Minh, Mai, Hana) with TalkingHead, with mouth shapes made from the voice audio, in Vietnamese and English. The cartoon friends stay.
 - Dec 31, 2026: add TinyASR on-device listening (Vietnamese and English) for the mic, and Piper natural voices in Vietnamese and English, which are now the default voice. Third-party licenses are listed in THIRD_PARTY.md.
 - Dec 31, 2026: when the voice starts more than 1.5 seconds after the text, the page shows how long it took and which voice type was used, so the slow step is easy to spot. Kokoro now speaks in shorter phrases so it can start sooner.
 - Dec 30, 2026: shorter wait before the character speaks. The first part of a reply is spoken as soon as its first phrase arrives, Kokoro starts loading when the page opens, a Kokoro voice that failed to load no longer holds up every sentence, and the page says so when Kokoro is too slow on your phone.
@@ -161,6 +171,7 @@ tinyasr-worker.js runs TinyASR listening in the background
 tinyasr-mic.js    turns the microphone into 16 kHz audio for TinyASR
 tinyasr/          TinyASR engine and Vietnamese and English models
 piper/            ONNX Runtime Web engine for Piper
+avatars/          Hana's 3D model (CC0) for the realistic people
 THIRD_PARTY.md    licenses of the files above
 proxy/worker.js   optional Cloudflare Worker proxy
 README.md         this file
