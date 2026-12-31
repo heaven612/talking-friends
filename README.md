@@ -46,9 +46,16 @@ For every provider except Anthropic, paste the key and the page loads the model 
 
 ## Natural voices
 
-The page has three kinds of voice. Pick them in settings (book button), under **Voice**, where each character also has its own voice to choose and a **Test voice** button.
+The page has four kinds of voice. Pick them in settings (book button), under **Voice**, where each character also has its own voice to choose and a **Test voice** button.
 
-**1. Free voice built into your phone (default).** The page picks the clearest voice your device has for the language, and a male or female voice to fit each character. On iPhone, the clearest voices are free downloads:
+**Piper natural voice, Vietnamese and English (free, the default).** [Piper](https://github.com/rhasspy/piper) voices run inside your browser, so they need no key and cost nothing. Each character has a Vietnamese and an English voice, and the page picks the one that fits each sentence.
+
+- **Download:** the first time, about 30 MB for the engine plus about 63 MB for each voice you use (one Vietnamese voice, and one English voice for the male or female characters). After that they are saved in the browser. Use Wi-Fi the first time.
+- **Speed on iPhone:** each sentence is made on your phone, so there can be a short pause before the character speaks. Piper is lighter than Kokoro, so it is usually quicker.
+- **Voices:** Vietnamese uses vais1000 (the clearest Piper Vietnamese voice) with a different pitch for each character. English uses hfc_male for Tuki, Kai, Blaze and Beep, and hfc_female for Bo, Mia, Yumi and Miso. You can pick other voices in the voice list.
+- **If it won't load:** the page says why and shows a **Details** line under the voice list, and falls back to the phone voice.
+
+**1. Free voice built into your phone.** The page picks the clearest voice your device has for the language, and a male or female voice to fit each character. On iPhone, the clearest voices are free downloads:
 Settings → Accessibility → Read & Speak (on older iOS: Spoken Content) → Voices → pick Vietnamese (Linh) or English → download an **Enhanced** or **Premium** voice. Then reload the page.
 
 **2. Kokoro natural English voice (free).** A small open voice model ([Kokoro](https://www.npmjs.com/package/kokoro-js), Apache-2.0) that runs inside your browser, so it needs no key and costs nothing. It speaks **English only**; when a reply is in Vietnamese, the page uses the phone voice for it. In settings, set **Voice type** to **Kokoro natural English voice** and tap **Test voice**.
@@ -69,6 +76,12 @@ Settings → Accessibility → Read & Speak (on older iOS: Spoken Content) → V
 Cost: Google's price list (checked Dec 2026) gives the first 1 million characters of Chirp 3 HD each month free, then 30 US dollars per million characters. A spoken reply is usually 100 to 300 characters, so the free part covers a few thousand replies a month. If Google can't be reached or the key fails, the page falls back to the phone voice.
 
 Default Google voice for each character: Tuki Puck, Bo Leda, Kai Fenrir, Mia Aoede, Blaze Orus, Yumi Zephyr, Beep Charon, Miso Sulafat.
+
+## Listening on your phone (TinyASR)
+
+The mic button uses [TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0) by default. It turns your speech into text on your phone itself, in Vietnamese or English, following **Language you speak** in settings. The first time you tap the mic, it downloads its model, about 37 MB, from this repo; after that it is saved in the browser. The page sends what you said when you pause for about two seconds, or when you tap ✓.
+
+To use your phone's own speech recognition instead, open settings and set **How I listen to you** to **Your phone's own speech recognition**. If TinyASR can't start, the page says why and uses the phone's listening the next time you tap the mic.
 
 ## Settings in the page
 
@@ -127,6 +140,7 @@ All characters are original designs. Don't add copies of characters from films, 
 
 ## Changes
 
+- Dec 31, 2026: add TinyASR on-device listening (Vietnamese and English) for the mic, and Piper natural voices in Vietnamese and English, which are now the default voice. Third-party licenses are listed in THIRD_PARTY.md.
 - Dec 31, 2026: when the voice starts more than 1.5 seconds after the text, the page shows how long it took and which voice type was used, so the slow step is easy to spot. Kokoro now speaks in shorter phrases so it can start sooner.
 - Dec 30, 2026: shorter wait before the character speaks. The first part of a reply is spoken as soon as its first phrase arrives, Kokoro starts loading when the page opens, a Kokoro voice that failed to load no longer holds up every sentence, and the page says so when Kokoro is too slow on your phone.
 - Dec 30, 2026: when the AI refuses a request, the page now says why (for example, no free quota for that model) and shows the provider's own message under the chat box. The recommended model is listed first.
@@ -142,6 +156,12 @@ All characters are original designs. Don't add copies of characters from films, 
 ```
 index.html        the whole app
 kokoro-worker.js  runs the Kokoro voice in the background
+piper-worker.js   runs the Piper voices in the background
+tinyasr-worker.js runs TinyASR listening in the background
+tinyasr-mic.js    turns the microphone into 16 kHz audio for TinyASR
+tinyasr/          TinyASR engine and Vietnamese and English models
+piper/            ONNX Runtime Web engine for Piper
+THIRD_PARTY.md    licenses of the files above
 proxy/worker.js   optional Cloudflare Worker proxy
 README.md         this file
 CLAUDE.md         notes for Claude when you ask it to work on this repo
