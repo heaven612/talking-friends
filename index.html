@@ -207,7 +207,7 @@ body.nomic #mic{display:none}
    <button class="btn" id="clearStudy" type="button">Clear material</button>
    <button class="btn" id="newChat" type="button">New chat</button>
    <button class="btn" id="closeSheet" type="button">Close</button>
-   <p class="note" id="ver">Version: Dec 31, 2026, 21:40 (3D people fix)</p>
+   <p class="note" id="ver">Version: Dec 31, 2026, 22:50 (mic fix)</p>
   </div>
  </div>
 </div>
@@ -996,15 +996,21 @@ function tWorker(){
  return w;
 }
 function tPreload(){if(!tinyOK()||tDead)return;try{tWorker().postMessage({type:'load',file:tLangOf()[0]})}catch{}}
-function tCloseMic(){clearInterval(tTimer);tTimer=null;const m=tMic;tMic=null;if(!m)return;try{m.node.port.onmessage=null;m.src.disconnect()}catch{}try{m.stream.getTracks().forEach(t=>t.stop())}catch{}try{m.ctx.close()}catch{}}
+function tCloseMic(){clearInterval(tTimer);tTimer=null;clearTimeout(tQuiet);const m=tMic;tMic=null;if(!m)return;try{m.node.port.onmessage=null;m.src.disconnect();m.node.disconnect();m.mute.disconnect()}catch{}try{m.stream.getTracks().forEach(t=>t.stop())}catch{}
+ // back to playback so replies come out of the loudspeaker
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}}
+let tWorkletCtx=null,tQuiet=0,tChunks=0;
 async function tOpenMic(raw){
+ // iPhone: the page's audio session is set to playback for the voices, which keeps the microphone silent
+ try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}
+ const ctx=audioInit();if(!ctx)throw new Error('no audio');
+ try{ctx.resume()}catch{}
  const stream=await navigator.mediaDevices.getUserMedia({audio:raw?{echoCancellation:false,noiseSuppression:false,autoGainControl:false}:true});
- const ctx=new (window.AudioContext||window.webkitAudioContext)();
- await ctx.audioWorklet.addModule('tinyasr-mic.js');
+ if(tWorkletCtx!==ctx){await ctx.audioWorklet.addModule('tinyasr-mic.js');tWorkletCtx=ctx}
  const src=ctx.createMediaStreamSource(stream),node=new AudioWorkletNode(ctx,'mic16k'),mute=ctx.createGain();mute.gain.value=0;
  src.connect(node);node.connect(mute);mute.connect(ctx.destination);
- if(ctx.state==='suspended')await ctx.resume();
- return {stream,ctx,src,node};
+ if(ctx.state!=='running'){try{await ctx.resume()}catch{}}
+ return {stream,ctx,src,node,mute};
 }
 async function tStart(){
  tWords=[];tOpen=[];tStarted=false;tBuf=[];tLast=performance.now();
@@ -1016,6 +1022,7 @@ async function tStart(){
   let peak=0,heardN=0,raw=true;
   const onChunk=x=>{
    if(listenVia!=='tiny')return;
+   tChunks++;
    for(let i=0;i<x.length;i+=8)peak=Math.max(peak,Math.abs(x[i]));heardN+=x.length;
    if(raw&&heardN>=32000&&peak<0.001){raw=false;tCloseMic();tOpenMic(false).then(m=>{if(listenVia==='tiny'){tMic=m;m.node.port.onmessage=ev=>onChunk(ev.data);tTick()}else{tMic=m;tCloseMic()}}).catch(e=>tFail(e));return}
    if(tStarted)w.postMessage({type:'audio',x},[x.buffer]);else{tBuf.push(x);if(tBuf.length>1500)tBuf.shift()}
@@ -1023,6 +1030,7 @@ async function tStart(){
   const m=await tOpenMic(true);
   if(listenVia!=='tiny'){tMic=m;tCloseMic();return}
   tMic=m;m.node.port.onmessage=ev=>onChunk(ev.data);tTick();
+  tChunks=0;clearTimeout(tQuiet);tQuiet=setTimeout(()=>{if(listenVia==='tiny'&&!tChunks)$('hint').textContent=`The microphone isn't sending sound to the page (audio ${m.ctx.state}). Tap ✓, then the mic again. If it keeps happening, set How I listen to you to your phone's own speech recognition.`},3000);
  }catch(e){tFail(Object.assign(e instanceof Error?e:new Error(String(e)),{stage:e&&e.stage||'mic'}))}
 }
 // a pause of about 2 seconds after some words also ends the turn
@@ -1033,6 +1041,7 @@ async function tFinish(cancel){
  if(!tStarted&&tW&&!tDead){$('status').textContent='Getting the listening model ready…';await new Promise(r=>{tOnStart=r;setTimeout(r,90000)});tOnStart=null}
  if(tW&&tStarted){await new Promise(r=>{tOnStop=r;tW.postMessage({type:'stop'});setTimeout(r,4000)});tOnStop=null}
  const t=tTxt();heard=partial='';tStarted=false;
+ if(!t&&tChunks>20)$('hint').textContent="I didn't catch any words. Try speaking a little closer and louder, or set How I listen to you to your phone's own speech recognition.";
  t?send(t):setMode('idle');
 }
 function micAvail(){return !!dict||useTiny()||(!!SR&&!srBroken)}
