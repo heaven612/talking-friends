@@ -473,14 +473,14 @@ async function send(text,shown){
  $('you').textContent='You: '+(shown||text);
  if(!API.key&&!(isClaude()&&API.proxy)){reply("[curious] I need an API key before I can think. Tap the book button and add one under AI brain.");return}
  const h=hist();h.push({role:'user',content:text});
- setMode('thinking');setMood('thinking');$('say').textContent='…';
+ setMode('thinking');setMood('thinking');$('say').textContent='…';tText=0;tSpoke=false;
  abortCtl?.abort();const ctl=abortCtl=new AbortController();const forCh=ch.id;
  const sp=liveSpeaker(ctl);
  try{
   if(!isClaude()){
    if(!API.omodel[API.provider]){h.pop();sp.cancel();abortCtl=null;reply("[curious] Pick a model name first. Tap the book button, then Load models.");return}
    let full='',moodSet=false;
-   const res=await oaStream([{role:'system',content:systemPrompt()},...buildMessages(h)],ctl.signal,d=>{if(ctl!==abortCtl||ch.id!==forCh)return;full+=d;if(!moodSet&&/^\s*\[\w+\]/.test(full)){setMood(clean(full).mood);moodSet=true}const c=clean(full).text;if(c&&!/^\[[a-z]*$/i.test(full.trim()))$('say').textContent=c;sp.push(full)});
+   const res=await oaStream([{role:'system',content:systemPrompt()},...buildMessages(h)],ctl.signal,d=>{if(ctl!==abortCtl||ch.id!==forCh)return;full+=d;if(!moodSet&&/^\s*\[\w+\]/.test(full)){setMood(clean(full).mood);moodSet=true}const c=clean(full).text;if(c&&!/^\[[a-z]*$/i.test(full.trim())){$('say').textContent=c;if(!tText)tText=performance.now()}sp.push(full)});
    if(ctl!==abortCtl||ch.id!==forCh)return;
    abortCtl=null;
    lastModel=res.model||API.omodel[API.provider];modelNote();
@@ -495,7 +495,7 @@ async function send(text,shown){
   const withFallback=/^claude-(opus|sonnet)/.test(API.model);
   const stream=withFallback?client.beta.messages.stream({...params,betas:['server-side-fallback-2026-07-01'],fallbacks:'default'},{signal:ctl.signal}):client.messages.stream(params,{signal:ctl.signal});
   let full='',moodSet=false;
-  stream.on('text',d=>{if(ctl!==abortCtl||ch.id!==forCh)return;full+=d;if(!moodSet&&/^\s*\[\w+\]/.test(full)){setMood(clean(full).mood);moodSet=true}const c=clean(full).text;if(c&&!/^\[[a-z]*$/i.test(full.trim()))$('say').textContent=c;sp.push(full)});
+  stream.on('text',d=>{if(ctl!==abortCtl||ch.id!==forCh)return;full+=d;if(!moodSet&&/^\s*\[\w+\]/.test(full)){setMood(clean(full).mood);moodSet=true}const c=clean(full).text;if(c&&!/^\[[a-z]*$/i.test(full.trim())){$('say').textContent=c;if(!tText)tText=performance.now()}sp.push(full)});
   const msg=await stream.finalMessage();
   if(ctl!==abortCtl||ch.id!==forCh)return;
   abortCtl=null;
@@ -512,6 +512,13 @@ async function send(text,shown){
  }
 }
 /* speaks each finished sentence while the rest of the reply is still streaming */
+let tText=0,tSpoke=false;
+const ENGINE_NAMES={browser:'phone voice',kokoro:'Kokoro',google:'Google voice'};
+function markSpeech(){
+ if(tSpoke||!tText)return;tSpoke=true;
+ const dt=(performance.now()-tText)/1000;
+ if(dt>1.5)$('hint').textContent=`The voice started ${dt.toFixed(1)} s after the text (voice type: ${ENGINE_NAMES[GV.engine]||GV.engine}).`;
+}
 function liveSpeaker(ctl){
  let said=0,pending=0,done=false,started=false,cancelled=false;
  const ok=()=>!S.muted&&(GV.on()||!!window.speechSynthesis)&&!cancelled&&(abortCtl===ctl||abortCtl===null);
@@ -520,14 +527,14 @@ function liveSpeaker(ctl){
   pending++;if(!started){started=true;setMode('talking')}
   const end=()=>{pending=Math.max(0,pending-1);if(!pending){speaking=false;if(done&&mode==='talking')setMode('idle')}};
   if(GV.on()){gSay(chunk).then(end,end);return}
-  try{const u=utter(chunk);u.onstart=()=>{speaking=true};u.onboundary=()=>{pulse=1};u.onend=u.onerror=end;speechSynthesis.speak(u)}catch{end()}
+  try{const u=utter(chunk);u.onstart=()=>{speaking=true;markSpeech()};u.onboundary=()=>{pulse=1};u.onend=u.onerror=end;speechSynthesis.speak(u)}catch{end()}
  };
  const next=(text,final)=>{
   while(true){
    const rest=text.slice(said);
    const m=rest.match(final?/^[\s\S]*?[.!?…。！？](?=\s|$)/:/^[\s\S]*?[.!?…。！？](?=\s)/);
    if(m&&(m[0].length>=12||final)){say(m[0]);said+=m[0].length;continue}
-   if(!said&&!final){const k=rest.match(/^[\s\S]{24,}?[,;:，](?=\s)/);if(k){say(k[0]);said+=k[0].length;continue}}
+   if((!said||GV.engine==='kokoro')&&!final){const k=rest.match(/^[\s\S]{16,}?[,;:，](?=\s)/);if(k){say(k[0]);said+=k[0].length;continue}}
    if(final){say(rest);said=text.length}
    break;
   }
@@ -643,7 +650,7 @@ function gPlay(buf,gen){
   if(gen!==gGen)return res();
   const src=actx.createBufferSource();src.buffer=buf;src.connect(analyser);gSrc=src;speaking=true;
   src.onended=()=>{if(gSrc===src)gSrc=null;speaking=false;res()};
-  try{actx.resume()}catch{}src.start();
+  try{actx.resume()}catch{}src.start();markSpeech();
  });
 }
 function gFail(e){
@@ -658,7 +665,7 @@ function gSay(text,c=ch){
   if(gen!==gGen)return;
   let buf;
   try{buf=await f}catch(e){gFail(e);if(!window.speechSynthesis||gen!==gGen)return;
-   await new Promise(res=>{const u=utter(text,c);u.onstart=()=>{speaking=true};u.onboundary=()=>{pulse=1};u.onend=u.onerror=()=>{speaking=false;res()};speechSynthesis.speak(u)});return}
+   await new Promise(res=>{const u=utter(text,c);u.onstart=()=>{speaking=true;markSpeech()};u.onboundary=()=>{pulse=1};u.onend=u.onerror=()=>{speaking=false;res()};speechSynthesis.speak(u)});return}
   await gPlay(buf,gen);
  });
  gChain=p.catch(()=>{});return p;
